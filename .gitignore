@@ -1,0 +1,9 @@
+*.bak
+*.exe
+*.dll
+*.env
+config.json
+work-docs/
+formal/
+lib/
+data/

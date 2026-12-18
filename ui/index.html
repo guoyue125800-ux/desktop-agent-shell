@@ -1,0 +1,2180 @@
+<!DOCTYPE html>
+<html lang="zh-CN"><head><meta charset="utf-8">
+<title>Desktop Agent · 桌面 Agent</title>
+<style>
+:root{
+ --bg:#F6F6F3; --card:#fff; --ink:#323232; --sub:#666; --aux:#999; --ph:#a8abb2;
+ --peach:#EDA476; --peach-d:#E08B4A; --peach-soft:rgba(237,164,118,.16); --peach-softer:rgba(237,164,118,.09);
+ --purple-bg:#F0E8FC; --purple:#6335A1; --line:rgba(50,50,50,.07); --link:#1D8290;
+ --shadow-s:0 1px 2px rgba(90,60,30,.05),0 4px 14px rgba(90,60,30,.05);
+ --shadow-m:0 2px 6px rgba(90,60,30,.06),0 14px 34px rgba(90,60,30,.10);
+ --shadow-l:0 8px 20px rgba(90,60,30,.10),0 28px 60px rgba(90,60,30,.16);
+ --ease:cubic-bezier(.22,1,.36,1); --spring:cubic-bezier(.34,1.4,.44,1);
+}
+*{box-sizing:border-box;margin:0;padding:0;-webkit-font-smoothing:antialiased}
+html,body{height:100%;overflow:hidden}
+body{font-family:"PingFang SC",PingFangSC,"Microsoft YaHei",SimHei,sans-serif;background:var(--bg);color:var(--ink);font-size:14px;line-height:1.5}
+button{font-family:inherit;cursor:pointer;border:none;background:none;color:inherit}
+input,textarea{font-family:inherit;color:inherit}
+::-webkit-scrollbar{width:8px;height:8px}::-webkit-scrollbar-thumb{background:rgba(50,50,50,.16);border-radius:8px}::-webkit-scrollbar-thumb:hover{background:rgba(50,50,50,.28)}::-webkit-scrollbar-track{background:transparent}
+#app{display:flex;height:100vh}
+/* ===== sidebar ===== */
+#side{width:240px;flex:none;display:flex;flex-direction:column;padding:18px 14px 14px;background:linear-gradient(180deg,#FBFAF7,#F4F2EC);border-right:1px solid var(--line);position:relative;z-index:30}
+.logo{display:flex;align-items:center;gap:10px;padding:2px 8px 16px}
+.logo .fan{width:30px;height:30px;flex:none;animation:spinSlow 14s linear infinite}
+@keyframes spinSlow{to{transform:rotate(360deg)}}
+.logo b{font-size:21px;letter-spacing:.5px;font-weight:700}
+.logo .phone{margin-left:auto;width:30px;height:30px;border-radius:9px;display:grid;place-items:center;color:var(--sub);transition:.25s var(--ease)}
+.logo .phone:hover{background:var(--peach-soft);color:var(--peach-d);transform:translateY(-1px)}
+#nav{position:relative;display:flex;flex-direction:column;gap:2px}
+#navPill{position:absolute;left:0;right:0;height:40px;border-radius:12px;background:linear-gradient(90deg,var(--peach-soft),var(--peach-softer));box-shadow:inset 0 0 0 1px rgba(237,164,118,.22);transition:transform .45s var(--spring),opacity .3s;pointer-events:none}
+#navPill::before{content:"";position:absolute;left:0;top:9px;bottom:9px;width:3.5px;border-radius:4px;background:linear-gradient(180deg,var(--peach),var(--peach-d))}
+.navitem{position:relative;height:40px;display:flex;align-items:center;gap:11px;padding:0 12px;border-radius:12px;font-size:14px;color:#4a4a4a;transition:color .25s,transform .2s var(--ease);text-align:left;width:100%}
+.navitem svg{width:19px;height:19px;flex:none;transition:transform .35s var(--spring)}
+.navitem small{margin-left:auto;font-size:11px;color:var(--aux);letter-spacing:.4px}
+.navitem:hover{color:var(--ink)} .navitem:hover svg{transform:scale(1.14) rotate(-4deg)}
+.navitem:active{transform:scale(.975)}
+.navitem.on{color:var(--ink);font-weight:600}.navitem.on svg{color:var(--peach-d)}
+#sessions{margin-top:18px;flex:1;overflow-y:auto;min-height:0;padding-right:2px}
+#sessions h5{font-size:11px;color:var(--aux);font-weight:500;padding:0 10px 8px;letter-spacing:1px}
+.sess{display:flex;justify-content:space-between;gap:8px;padding:8px 10px;border-radius:10px;font-size:13px;color:#555;cursor:pointer;transition:.25s var(--ease);white-space:nowrap;overflow:hidden}
+.sess span{overflow:hidden;text-overflow:ellipsis}.sess time{font-size:11px;color:var(--aux);flex:none}
+.sess:hover{background:rgba(255,255,255,.75);transform:translateX(2px)}
+.sessEmpty{padding:10px;font-size:12.5px;color:var(--aux);line-height:1.7}
+#me{display:flex;align-items:center;gap:10px;padding:10px 8px 2px;border-top:1px solid var(--line);cursor:pointer;border-radius:12px;transition:.25s}
+#me:hover{background:rgba(255,255,255,.7)}
+.avatar{width:34px;height:34px;border-radius:50%;background:linear-gradient(135deg,#F3C39B,#E08B4A);color:#fff;display:grid;place-items:center;font-weight:700;font-size:14px;box-shadow:0 4px 10px rgba(224,139,74,.35)}
+#me b{font-size:13.5px;white-space:nowrap}#me small{display:block;color:var(--aux);font-size:11px;white-space:nowrap}
+#me .bell{margin-left:auto;color:var(--sub)}
+/* ===== main ===== */
+#main{flex:1;position:relative;overflow:hidden}
+.page{position:absolute;inset:0;overflow-y:auto;overflow-x:hidden;opacity:0;pointer-events:none;transform:translateY(14px) scale(.997);transition:opacity .42s var(--ease),transform .42s var(--ease);scroll-behavior:smooth}
+.page.on{opacity:1;pointer-events:auto;transform:none}
+.wrap{max-width:920px;margin:0 auto;padding:44px 40px 140px}
+.wrap.wide{max-width:1080px}
+.hero{text-align:center;padding:26px 0 8px}
+.hero h1{font-size:44px;font-weight:700;letter-spacing:1px;background:linear-gradient(120deg,#323232 30%,#8a5a33 65%,#E08B4A);-webkit-background-clip:text;background-clip:text;color:transparent}
+.hero p{color:var(--sub);margin-top:6px;font-size:14.5px}
+.modes{display:inline-flex;margin:26px auto 0;background:rgba(255,255,255,.75);backdrop-filter:blur(14px);border:1px solid var(--line);border-radius:999px;padding:4px;position:relative;box-shadow:var(--shadow-s)}
+.modes button{position:relative;z-index:1;padding:8px 26px;border-radius:999px;font-size:14px;color:var(--sub);transition:color .3s}
+.modes button.on{color:#fff;font-weight:600}
+#modePill{position:absolute;top:4px;bottom:4px;border-radius:999px;background:linear-gradient(120deg,var(--peach),var(--peach-d));box-shadow:0 6px 16px rgba(224,139,74,.4);transition:left .45s var(--spring),width .45s var(--spring)}
+.center{text-align:center}
+/* carousel */
+.carousel{position:relative;margin:30px auto 0;max-width:860px;height:150px;border-radius:22px;overflow:hidden;box-shadow:var(--shadow-m);cursor:grab;touch-action:none;user-select:none}
+.carousel:active{cursor:grabbing}
+.track{display:flex;height:100%;transition:transform .65s var(--ease);will-change:transform}
+.track.dragging{transition:none}
+.slide{flex:0 0 100%;height:100%;padding:26px 34px;display:flex;flex-direction:column;justify-content:center;position:relative;overflow:hidden}
+.slide h3{font-size:21px;font-weight:700;position:relative;z-index:1}
+.slide p{color:rgba(50,50,50,.68);margin-top:6px;position:relative;z-index:1;max-width:560px}
+.slide .go{margin-top:14px;align-self:flex-start;background:rgba(255,255,255,.85);backdrop-filter:blur(8px);padding:7px 18px;border-radius:999px;font-size:13px;font-weight:600;color:var(--peach-d);box-shadow:var(--shadow-s);transition:.25s var(--ease);position:relative;z-index:1}
+.slide .go:hover{transform:translateY(-2px);box-shadow:var(--shadow-m)}
+.slide::after{content:"";position:absolute;right:-70px;top:-90px;width:280px;height:280px;border-radius:50%;background:radial-gradient(circle at 35% 35%,rgba(255,255,255,.75),rgba(255,255,255,0) 65%)}
+.s1{background:linear-gradient(115deg,#F7DCC4,#F0BE93 55%,#E8A87C)}
+.s2{background:linear-gradient(115deg,#E9DEF9,#D8C4F2 55%,#C4A6E8)}
+.s3{background:linear-gradient(115deg,#DCEEE6,#B9DCCB 55%,#93C7AC)}
+.s4{background:linear-gradient(115deg,#FBE3D3,#F5C6A5 55%,#EDA476)}
+.dots{position:absolute;right:22px;bottom:16px;display:flex;gap:6px;z-index:2}
+.dots i{width:7px;height:7px;border-radius:99px;background:rgba(255,255,255,.55);transition:.4s var(--spring);cursor:pointer}
+.dots i.on{width:22px;background:#fff}
+/* drag rows */
+.rowHead{display:flex;align-items:baseline;gap:10px;margin:34px 2px 14px}
+.rowHead h4{font-size:15.5px;font-weight:600}
+.rowHead span{font-size:12px;color:var(--aux)}
+.rowHead .more{margin-left:auto;font-size:12.5px;color:var(--link)}
+.dragrow{position:relative;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 26px,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,transparent,#000 26px,#000 calc(100% - 26px),transparent)}
+.dragrow .inner{display:flex;gap:12px;overflow-x:auto;padding:6px 26px 14px;scroll-snap-type:x proximity;scrollbar-width:none;cursor:grab;will-change:scroll-position}
+.dragrow .inner::-webkit-scrollbar{display:none}
+.dragrow .inner.dragging{cursor:grabbing;scroll-snap-type:none}
+.bubble{flex:none;scroll-snap-align:start;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:16px 20px;box-shadow:var(--shadow-s);transition:transform .35s var(--spring),box-shadow .35s;user-select:none}
+.bubble:hover{transform:translateY(-3px);box-shadow:var(--shadow-m)}
+.bubble b{font-size:14.5px}.bubble p{color:var(--sub);font-size:12.5px;margin-top:4px;max-width:230px}
+.chip{flex:none;scroll-snap-align:start;display:inline-flex;align-items:center;gap:7px;background:rgba(255,255,255,.85);backdrop-filter:blur(10px);border:1px solid var(--line);border-radius:999px;padding:9px 17px;font-size:13px;color:#625C57;box-shadow:var(--shadow-s);transition:.3s var(--spring);user-select:none}
+.chip:hover{transform:translateY(-2px) scale(1.03);border-color:rgba(237,164,118,.5);color:var(--peach-d);box-shadow:var(--shadow-m)}
+.chip:active{transform:scale(.96)}
+.card{flex:none;scroll-snap-align:start;width:238px;background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow-s);transition:transform .35s var(--spring),box-shadow .35s;user-select:none}
+.card:hover{transform:translateY(-4px);box-shadow:var(--shadow-m)}
+.card .ic{width:42px;height:42px;border-radius:13px;display:grid;place-items:center;font-size:19px;margin-bottom:12px}
+.card b{font-size:15px}.card p{color:var(--sub);font-size:12.5px;margin-top:5px;min-height:36px}
+.card .use{margin-top:12px;background:linear-gradient(120deg,var(--peach),var(--peach-d));color:#fff;padding:7px 20px;border-radius:999px;font-size:13px;font-weight:600;box-shadow:0 6px 14px rgba(224,139,74,.35);transition:.25s var(--ease)}
+.card .use:hover{transform:translateY(-1px);box-shadow:0 9px 20px rgba(224,139,74,.45)}
+/* input */
+#composer{max-width:860px;margin:26px auto 0;background:rgba(255,255,255,.92);backdrop-filter:blur(18px);border:1.5px solid var(--line);border-radius:24px;box-shadow:var(--shadow-m);transition:border-color .3s,box-shadow .3s,transform .3s var(--ease);position:relative}
+#composer:focus-within{border-color:rgba(237,164,118,.75);box-shadow:0 0 0 4px rgba(237,164,118,.16),var(--shadow-l);transform:translateY(-2px)}
+#composer textarea{width:100%;border:none;outline:none;resize:none;background:transparent;padding:18px 22px 6px;font-size:15px;line-height:1.6;max-height:150px}
+#composer textarea::placeholder{color:var(--ph)}
+#toolrow{max-height:0;opacity:0;overflow:hidden;transition:max-height .45s var(--ease),opacity .35s}
+#composer.open #toolrow{max-height:64px;opacity:1}
+.tools{display:flex;align-items:center;gap:8px;padding:8px 14px 14px}
+.tbtn{display:inline-flex;align-items:center;gap:6px;padding:7px 13px;border-radius:999px;font-size:12.5px;color:#625C57;border:1px solid var(--line);background:#fff;transition:.25s var(--spring)}
+.tbtn:hover{transform:translateY(-1px);border-color:rgba(237,164,118,.55);color:var(--peach-d)}
+.tbtn:active{transform:scale(.95)}
+.modelPill{background:var(--purple-bg);color:var(--purple);border-color:transparent;font-weight:600}
+.switch{display:inline-flex;align-items:center;gap:7px;font-size:12.5px;color:#625C57;padding:6px 6px 6px 12px;border:1px solid var(--line);border-radius:999px;background:#fff}
+.switch .sw{width:36px;height:20px;border-radius:99px;background:#E4E0D8;position:relative;transition:.35s var(--ease);flex:none}
+.switch .sw::after{content:"";position:absolute;top:2.5px;left:3px;width:15px;height:15px;border-radius:50%;background:#fff;box-shadow:0 2px 6px rgba(0,0,0,.18);transition:.35s var(--spring)}
+.switch.on{color:var(--peach-d);border-color:rgba(237,164,118,.6)}
+.switch.on .sw{background:linear-gradient(120deg,var(--peach),var(--peach-d))}
+.switch.on .sw::after{left:18px}
+#sendBtn{margin-left:auto;width:38px;height:38px;border-radius:50%;background:#2B2B2B;color:#fff;display:grid;place-items:center;transition:.3s var(--spring);box-shadow:0 8px 18px rgba(0,0,0,.22)}
+#sendBtn:hover{transform:translateY(-2px) scale(1.06)}#sendBtn:active{transform:scale(.92)}
+/* chat output */
+#chat{max-width:860px;margin:22px auto 0;display:flex;flex-direction:column;gap:14px}
+.msg{max-width:82%;padding:14px 18px;border-radius:20px;line-height:1.75;font-size:14.5px;animation:msgIn .5s var(--spring);white-space:pre-wrap;word-break:break-word}
+@keyframes msgIn{from{opacity:0;transform:translateY(12px) scale(.97)}to{opacity:1;transform:none}}
+.msg.me{align-self:flex-end;background:linear-gradient(125deg,#F3C39B,#E8A87C);color:#4A2E14;border-bottom-right-radius:7px;box-shadow:0 8px 20px rgba(224,139,74,.28)}
+.msg.ai{align-self:flex-start;background:var(--card);border:1px solid var(--line);border-bottom-left-radius:7px;box-shadow:var(--shadow-s)}
+.msg .tag{display:inline-block;font-size:11px;color:var(--peach-d);background:var(--peach-softer);border-radius:99px;padding:2px 10px;margin-bottom:8px;font-weight:600}
+.msg .acts{margin-top:10px;display:flex;gap:8px}
+.msg .acts button{font-size:12px;color:var(--link);padding:4px 12px;border:1px solid var(--line);border-radius:99px;transition:.25s}
+.msg .acts button:hover{background:var(--peach-softer)}
+.thinking{display:inline-flex;gap:5px;padding:6px 2px}
+.thinking i{width:7px;height:7px;border-radius:50%;background:var(--peach);animation:bounce 1.1s infinite}
+.thinking i:nth-child(2){animation-delay:.15s}.thinking i:nth-child(3){animation-delay:.3s}
+@keyframes bounce{0%,60%,100%{transform:translateY(0);opacity:.45}30%{transform:translateY(-6px);opacity:1}}
+/* floating capsule + orb */
+#capsule{position:absolute;left:50%;bottom:22px;transform:translateX(-50%);z-index:40;display:flex;align-items:center;gap:4px;padding:7px 9px;border-radius:999px;background:rgba(255,255,255,.62);backdrop-filter:blur(22px) saturate(1.5);border:1px solid rgba(255,255,255,.75);box-shadow:var(--shadow-l);transition:transform .5s var(--spring),opacity .4s}
+#capsule.hide{transform:translateX(-50%) translateY(90px);opacity:0;pointer-events:none}
+#orb{width:46px;height:46px;border-radius:50%;flex:none;position:relative;overflow:hidden;background:conic-gradient(from 210deg,#F6C79B,#EDA476,#C9A6E8,#93C7AC,#F6C79B);box-shadow:0 8px 20px rgba(224,139,74,.45),inset 0 2px 8px rgba(255,255,255,.8);transition:.35s var(--spring);animation:orbFloat 3.6s ease-in-out infinite}
+#orb::after{content:"";position:absolute;inset:5px;border-radius:50%;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.95),rgba(255,255,255,0) 55%)}
+#orb:hover{transform:scale(1.1) rotate(8deg)}#orb:active{transform:scale(.94)}
+@keyframes orbFloat{0%,100%{translate:0 0}50%{translate:0 -3.5px}}
+.capitem{display:flex;flex-direction:column;align-items:center;gap:1px;padding:6px 15px;border-radius:999px;font-size:11px;color:#6B655C;transition:.3s var(--spring)}
+.capitem svg{width:19px;height:19px}
+.capitem:hover{transform:translateY(-2px);color:var(--ink)}
+.capitem.on{background:var(--peach-soft);color:var(--peach-d);font-weight:600}
+#quickPanel{position:absolute;left:50%;bottom:92px;transform:translateX(-50%) translateY(16px) scale(.96);z-index:41;width:380px;background:rgba(255,255,255,.82);backdrop-filter:blur(26px) saturate(1.5);border:1px solid rgba(255,255,255,.8);border-radius:24px;box-shadow:var(--shadow-l);padding:18px;opacity:0;pointer-events:none;transition:.45s var(--spring)}
+#quickPanel.open{opacity:1;pointer-events:auto;transform:translateX(-50%)}
+#quickPanel h4{font-size:15px;margin-bottom:4px}#quickPanel p{font-size:12.5px;color:var(--sub)}
+.qgrid{display:grid;grid-template-columns:1fr 1fr;gap:9px;margin-top:14px}
+.qgrid button{text-align:left;background:#fff;border:1px solid var(--line);border-radius:15px;padding:12px 14px;font-size:13px;transition:.3s var(--spring);box-shadow:var(--shadow-s)}
+.qgrid button:hover{transform:translateY(-2px);border-color:rgba(237,164,118,.55)}
+.qgrid small{display:block;color:var(--aux);font-size:11.5px;margin-top:2px}
+/* generic pages */
+.phead{margin-bottom:8px}.phead h2{font-size:25px;font-weight:700}.phead p{color:var(--sub);margin-top:5px}
+.search{margin:20px 0 6px;display:flex;align-items:center;gap:9px;background:#fff;border:1.5px solid var(--line);border-radius:16px;padding:12px 17px;box-shadow:var(--shadow-s);transition:.3s}
+.search:focus-within{border-color:rgba(237,164,118,.7);box-shadow:0 0 0 4px rgba(237,164,118,.14),var(--shadow-m)}
+.search input{flex:1;border:none;outline:none;font-size:14.5px;background:transparent}
+.grid{display:grid;grid-template-columns:repeat(auto-fill,minmax(252px,1fr));gap:14px;margin-top:18px}
+.gcard{background:var(--card);border:1px solid var(--line);border-radius:18px;padding:18px;box-shadow:var(--shadow-s);transition:transform .35s var(--spring),box-shadow .35s;animation:cardIn .55s var(--ease) backwards}
+.gcard:hover{transform:translateY(-4px);box-shadow:var(--shadow-m)}
+@keyframes cardIn{from{opacity:0;transform:translateY(16px)}to{opacity:1;transform:none}}
+.gcard b{font-size:15px}.gcard p{color:var(--sub);font-size:12.5px;margin-top:6px;line-height:1.65}
+.gcard .use{margin-top:13px;background:linear-gradient(120deg,var(--peach),var(--peach-d));color:#fff;padding:7px 19px;border-radius:999px;font-size:13px;font-weight:600;box-shadow:0 6px 14px rgba(224,139,74,.32);transition:.25s var(--ease)}
+.gcard .use:hover{transform:translateY(-1px)}
+.empty{text-align:center;padding:64px 30px;background:rgba(255,255,255,.6);border:1.5px dashed rgba(237,164,118,.5);border-radius:24px;margin-top:22px}
+.empty .big{font-size:42px;margin-bottom:12px}
+.empty h3{font-size:17px}.empty p{color:var(--sub);margin:8px auto 18px;max-width:420px;font-size:13.5px}
+.btn{display:inline-flex;align-items:center;gap:7px;background:linear-gradient(120deg,var(--peach),var(--peach-d));color:#fff;padding:10px 24px;border-radius:999px;font-weight:600;font-size:13.5px;box-shadow:0 8px 20px rgba(224,139,74,.38);transition:.3s var(--spring)}
+.btn:hover{transform:translateY(-2px);box-shadow:0 12px 26px rgba(224,139,74,.46)}.btn:active{transform:scale(.96)}
+.btn.ghost{background:#fff;color:var(--ink);border:1px solid var(--line);box-shadow:var(--shadow-s)}
+/* discover */
+.discHead{border-radius:26px;padding:34px 36px;background:linear-gradient(118deg,#EBC5AD,#EFD5C4 55%,#F7E7D8);box-shadow:var(--shadow-m);position:relative;overflow:hidden}
+.discHead::after{content:"";position:absolute;right:-60px;top:-110px;width:300px;height:300px;border-radius:50%;background:radial-gradient(circle at 35% 35%,rgba(255,255,255,.8),transparent 65%)}
+.discHead h2{font-size:26px;position:relative;z-index:1}.discHead p{color:rgba(50,50,50,.66);margin-top:6px;position:relative;z-index:1}
+.octo{display:grid;grid-template-columns:repeat(4,1fr);gap:13px;margin-top:20px}
+.octo button{background:var(--card);border:1px solid var(--line);border-radius:20px;padding:22px 10px 17px;display:flex;flex-direction:column;align-items:center;gap:10px;font-size:13.5px;font-weight:600;box-shadow:var(--shadow-s);transition:.35s var(--spring);animation:cardIn .55s var(--ease) backwards}
+.octo button:hover{transform:translateY(-5px) scale(1.02);box-shadow:var(--shadow-m)}
+.octo .oi{width:52px;height:52px;border-radius:17px;display:grid;place-items:center;font-size:24px;box-shadow:inset 0 2px 7px rgba(255,255,255,.85),0 8px 16px rgba(90,60,30,.13)}
+/* rows list */
+.list{display:flex;flex-direction:column;gap:10px;margin-top:18px}
+.lrow{display:flex;align-items:center;gap:14px;background:var(--card);border:1px solid var(--line);border-radius:17px;padding:15px 19px;box-shadow:var(--shadow-s);transition:.3s var(--spring);animation:cardIn .5s var(--ease) backwards}
+.lrow:hover{transform:translateX(4px);box-shadow:var(--shadow-m)}
+.lrow .ic{width:40px;height:40px;border-radius:12px;display:grid;place-items:center;font-size:18px;flex:none}
+.lrow b{font-size:14.5px}.lrow p{color:var(--sub);font-size:12.5px}
+.dot{width:9px;height:9px;border-radius:50%;flex:none}
+.dot.on{background:#4CAF7D;box-shadow:0 0 0 4px rgba(76,175,125,.16)}
+.dot.off{background:#D8D2C8}
+.tgl{margin-left:auto;width:44px;height:24px;border-radius:99px;background:#E4E0D8;position:relative;transition:.35s var(--ease);flex:none}
+.tgl::after{content:"";position:absolute;top:3px;left:3.5px;width:18px;height:18px;border-radius:50%;background:#fff;box-shadow:0 2px 7px rgba(0,0,0,.2);transition:.35s var(--spring)}
+.tgl.on{background:linear-gradient(120deg,var(--peach),var(--peach-d))}.tgl.on::after{left:22.5px}
+/* popovers */
+.pop{position:fixed;z-index:90;background:rgba(255,255,255,.9);backdrop-filter:blur(26px) saturate(1.5);border:1px solid rgba(255,255,255,.85);border-radius:20px;box-shadow:var(--shadow-l);padding:10px;opacity:0;pointer-events:none;transform:translateY(10px) scale(.96);transform-origin:bottom center;transition:.38s var(--spring);max-height:70vh;overflow-y:auto}
+.pop.open{opacity:1;pointer-events:auto;transform:none}
+.pop h5{font-size:12px;color:var(--aux);padding:8px 12px 6px;letter-spacing:.6px}
+.popitem{display:flex;align-items:center;gap:10px;width:100%;text-align:left;padding:10px 12px;border-radius:13px;font-size:13.5px;transition:.22s}
+.popitem:hover{background:var(--peach-softer);transform:translateX(2px)}
+.popitem small{margin-left:auto;color:var(--aux);font-size:11.5px}
+.popitem .chk{color:var(--peach-d);font-weight:700}
+/* toast / skeleton */
+#toast{position:fixed;right:26px;bottom:26px;z-index:120;background:rgba(43,43,43,.92);backdrop-filter:blur(16px);color:#fff;padding:13px 20px;border-radius:16px;font-size:13.5px;box-shadow:var(--shadow-l);transform:translateY(80px);opacity:0;transition:.5s var(--spring);max-width:360px}
+#toast.show{transform:none;opacity:1}
+.skel{border-radius:18px;background:linear-gradient(100deg,#EFEAE2 40%,#FAF6EF 50%,#EFEAE2 60%);background-size:200% 100%;animation:shimmer 1.3s infinite}
+@keyframes shimmer{to{background-position:-200% 0}}
+#xiaoMO{position:absolute;right:0;top:42%;z-index:35;writing-mode:vertical-rl;background:rgba(255,255,255,.85);backdrop-filter:blur(16px);border:1px solid var(--line);border-right:none;border-radius:16px 0 0 16px;padding:16px 9px;font-size:12.5px;color:var(--sub);box-shadow:var(--shadow-m);transition:.35s var(--spring)}
+#xiaoMO:hover{padding-right:15px;color:var(--peach-d)}
+.statgrid{display:grid;grid-template-columns:repeat(auto-fill,minmax(200px,1fr));gap:14px;margin-top:20px}
+.stat{background:var(--card);border:1px solid var(--line);border-radius:19px;padding:21px;box-shadow:var(--shadow-s);transition:.35s var(--spring);animation:cardIn .55s var(--ease) backwards}
+.stat:hover{transform:translateY(-4px);box-shadow:var(--shadow-m)}
+.stat .num{font-size:31px;font-weight:700;background:linear-gradient(120deg,#323232,#E08B4A);-webkit-background-clip:text;background-clip:text;color:transparent}
+.stat p{color:var(--sub);font-size:12.5px;margin-top:3px}
+input.field,textarea.field{width:100%;border:1.5px solid var(--line);border-radius:14px;padding:11px 15px;font-size:14px;outline:none;background:#fff;transition:.3s}
+input.field:focus,textarea.field:focus{border-color:rgba(237,164,118,.7);box-shadow:0 0 0 4px rgba(237,164,118,.14)}
+label.fl{display:block;font-size:12.5px;color:var(--sub);margin:16px 0 7px;font-weight:600}
+
+/* v0.8 deepseek + orb only */
+#orbBtn{position:absolute;right:26px;bottom:24px;z-index:41;width:54px;height:54px;border-radius:50%;background:conic-gradient(from 210deg,#F6C79B,#EDA476,#C9A6E8,#93C7AC,#F6C79B);box-shadow:0 10px 26px rgba(224,139,74,.45),inset 0 2px 8px rgba(255,255,255,.85);transition:.35s var(--spring);animation:orbFloat 3.6s ease-in-out infinite}
+#orbBtn::after{content:"";position:absolute;inset:6px;border-radius:50%;background:radial-gradient(circle at 32% 28%,rgba(255,255,255,.95),rgba(255,255,255,0) 55%)}
+#orbBtn:hover{transform:scale(1.1) rotate(8deg)}#orbBtn:active{transform:scale(.94)}
+#orbBtn span{position:relative;z-index:1;color:#fff;font-size:13px;font-weight:700;letter-spacing:.5px;text-shadow:0 1px 4px rgba(160,90,40,.55)}
+#quickPanel{left:auto;right:26px;bottom:92px;transform:translateY(16px) scale(.96)}
+#quickPanel.open{transform:none}
+.banner{display:none;max-width:860px;margin:16px auto 0;background:linear-gradient(120deg,rgba(237,164,118,.18),rgba(201,166,232,.16));border:1px solid rgba(237,164,118,.45);border-radius:16px;padding:11px 16px;font-size:13px;align-items:center;gap:10px}
+.banner.show{display:flex}.banner button{margin-left:auto;color:var(--peach-d);font-weight:600}
+.attach{max-width:860px;margin:10px auto 0;display:none;gap:8px;flex-wrap:wrap}.attach.show{display:flex}
+.attach .af{background:#fff;border:1px solid var(--line);border-radius:13px;padding:8px 13px;font-size:12.5px;box-shadow:var(--shadow-s)}
+.attach .af button{color:var(--peach-d);margin-left:8px;font-weight:600}
+.msg audio{display:block;margin-top:10px;width:280px;max-width:100%}
+iframe.preview{width:100%;height:520px;border:1px solid var(--line);border-radius:18px;background:#fff;margin-top:14px}
+select.field{border:1.5px solid var(--line);border-radius:14px;padding:11px 15px;font-size:14px;background:#fff;outline:none}
+.sess.on{background:var(--peach-soft);font-weight:600}
+.phead p,.empty p,.hero p{display:none!important}
+/* focused chat view: one thread, messages scroll, composer pinned bottom */
+#page-home.chatmode{overflow:hidden}
+#page-home.chatmode .wrap{height:100%;display:flex;flex-direction:column;padding:22px 40px 20px}
+#page-home.chatmode .hero,#page-home.chatmode .carousel,#page-home.chatmode .rowHead,#page-home.chatmode .dragrow,#page-home.chatmode .sceneMarquee,#page-home.chatmode #memoryBox{display:none!important}
+#page-home.chatmode .banner{order:1;flex:none;width:100%;margin:0 auto 10px}
+#page-home.chatmode .attach{order:1;flex:none;width:100%;margin:0 auto 10px}
+#page-home.chatmode #chat{order:2;flex:1;min-height:0;width:100%;overflow-y:auto;overflow-x:hidden;margin:0 auto;padding:8px 6px 20px;scroll-behavior:smooth}
+#page-home.chatmode #composer{order:3;flex:none;width:100%;margin:12px auto 0}
+#page-home.chatmode #composer:focus-within{transform:none}
+/* scene marquee: compact blocks sliding left, seamless loop */
+.sceneMarquee{position:relative;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 26px,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,transparent,#000 26px,#000 calc(100% - 26px),transparent)}
+.sceneTrack{display:flex;gap:10px;overflow-x:auto;padding:6px 26px 12px;scrollbar-width:none;cursor:grab;will-change:scroll-position}
+.sceneTrack::-webkit-scrollbar{display:none}
+.sceneTrack.dragging{cursor:grabbing}
+.sceneBlock{flex:none;width:238px;background:var(--card);border:1px solid var(--line);border-radius:16px;padding:14px 16px;box-shadow:var(--shadow-s);transition:transform .3s var(--spring),box-shadow .3s;user-select:none;cursor:pointer}
+.sceneBlock:hover{transform:translateY(-3px);box-shadow:var(--shadow-m)}
+.sceneBlock b{font-size:14px}.sceneBlock p{color:var(--sub);font-size:12.5px;margin-top:3px;line-height:1.5}
+
+/* ===== v-density: align with web original (dense, smooth) ===== */
+body{font-size:13px}
+#side{width:206px;padding:12px 10px 10px}
+.logo{padding:0 6px 10px;gap:8px}.logo b{font-size:18px}
+.logo img{width:28px!important;height:28px!important}
+#nav{gap:1px}
+#navPill{height:34px;border-radius:10px;transition:transform .5s var(--spring),opacity .3s}
+.navitem{height:34px;padding:0 10px;border-radius:10px;font-size:13px;gap:9px}
+.navitem svg{width:17px;height:17px}
+#sessions{margin-top:12px}
+.sess{padding:6px 9px;font-size:12.5px;border-radius:9px}
+.wrap{max-width:1060px;padding:18px 30px 90px}
+.wrap.wide{max-width:1160px}
+.hero{padding:6px 0 2px}
+.hero h1{font-size:27px;letter-spacing:.5px;display:inline-block}
+.hero .sub{display:inline-block;margin-left:10px;color:var(--aux);font-size:12.5px;vertical-align:4px}
+.modes{margin:12px auto 0;padding:3px}
+.modes button{padding:5px 20px;font-size:13px}
+#modePill{top:3px;bottom:3px}
+.page{transform:translateY(10px) scale(.998);transition:opacity .38s var(--ease),transform .38s var(--ease)}
+.rowHead{margin:20px 2px 9px}
+.rowHead h4{font-size:14.5px}
+.rowHead h4 .portalWord{color:var(--peach-d)}
+.dragrow .inner{gap:10px;padding:4px 26px 10px}
+.chip{padding:7px 14px;font-size:12.5px}
+.card{width:216px;padding:14px;border-radius:15px}
+.card .ic{width:36px;height:36px;border-radius:11px;font-size:17px;margin-bottom:9px}
+.card b{font-size:13.5px}.card p{font-size:12px;margin-top:4px;min-height:32px;line-height:1.55}
+.card .use{margin-top:9px;padding:5px 16px;font-size:12px}
+.gcard{padding:14px;border-radius:15px}
+.grid{gap:11px;margin-top:14px;grid-template-columns:repeat(auto-fill,minmax(224px,1fr))}
+.gcard b{font-size:13.5px}.gcard p{font-size:12px;line-height:1.55}
+.phead h2{font-size:21px}
+.search{margin:14px 0 4px;padding:9px 14px;border-radius:13px}
+.lrow{padding:11px 15px;border-radius:14px;gap:11px}
+.list{gap:8px;margin-top:13px}
+.msg{padding:11px 15px;border-radius:16px;font-size:13.5px;line-height:1.65}
+#chat{gap:11px;margin-top:16px;max-width:1060px}
+.sceneBlock{width:212px;padding:11px 13px;border-radius:13px}
+.sceneBlock b{font-size:13px}.sceneBlock p{font-size:12px}
+.sceneTrack{gap:9px;padding:4px 26px 10px}
+/* composer like web original: wide, tool row always inside bottom */
+#composer{max-width:1060px;margin:16px auto 0;border-radius:18px;border-width:1px}
+#composer textarea{padding:14px 18px 2px;font-size:14px;line-height:1.55;min-height:52px}
+#toolrow{max-height:52px;opacity:1;overflow:visible}
+.tools{gap:6px;padding:6px 10px 10px}
+.tbtn{padding:5px 11px;font-size:12px}
+.switch{font-size:12px;padding:4px 5px 4px 10px}
+.switch .sw{width:32px;height:18px}.switch .sw::after{width:13px;height:13px}
+.switch.on .sw::after{left:16px}
+#sendBtn{width:34px;height:34px;box-shadow:0 5px 13px rgba(0,0,0,.18)}
+#sendBtn svg{width:15px;height:15px}
+.banner,.attach{max-width:1060px}
+/* composer fuller: two-line text area, tool row at bottom, original-like radius/shadow */
+#composer{max-width:1060px;width:100%;margin:20px auto 0;border-radius:22px;box-shadow:0 18px 44px rgba(60,45,30,.13),0 3px 10px rgba(60,45,30,.07)}
+#composer textarea{padding:20px 24px 8px;font-size:15.5px;line-height:1.65;min-height:80px}
+#toolrow{max-height:66px}
+.tools{padding:8px 14px 14px;gap:8px}
+.tbtn{padding:7px 14px;font-size:12.5px}
+#sendBtn{width:40px;height:40px}
+#page-home.chatmode #composer textarea{min-height:66px;padding:16px 22px 6px}
+/* entrance stagger + hover life */
+@keyframes riseIn{from{opacity:0;transform:translateY(14px)}to{opacity:1;transform:none}}
+.rise{animation:riseIn .55s var(--ease) backwards}
+.abilityCard{animation:riseIn .55s var(--ease) backwards}
+.abilityCard .meta{display:flex;align-items:center;gap:12px;margin-top:10px;color:var(--aux);font-size:11.5px}
+.abilityCard .meta .use{margin-top:0;margin-left:auto}
+.abilityCard .team{display:flex;align-items:center;gap:8px}
+.abilityCard .team .ic{margin-bottom:0;width:30px;height:30px;border-radius:9px;font-size:15px}
+#page-home.chatmode .abilityZone{display:none!important}
+.abilityMarquee{position:relative;overflow:hidden;-webkit-mask-image:linear-gradient(90deg,transparent,#000 26px,#000 calc(100% - 26px),transparent);mask-image:linear-gradient(90deg,transparent,#000 26px,#000 calc(100% - 26px),transparent)}
+.abilityTrack{display:flex;gap:10px;overflow-x:auto;padding:4px 26px 12px;scrollbar-width:none;cursor:grab;will-change:scroll-position}
+.abilityTrack::-webkit-scrollbar{display:none}
+.abilityTrack.dragging{cursor:grabbing}
+@media (prefers-reduced-motion:reduce){.rise,.abilityCard{animation:none}}
+
+/* detail modal + voice + dark */
+#detailMask{position:fixed;inset:0;background:rgba(40,30,20,.38);backdrop-filter:blur(6px);z-index:200;display:none;place-items:center}
+#detailMask.open{display:grid}
+#detailCard{width:min(560px,92vw);max-height:86vh;overflow:auto;background:var(--card);border-radius:22px;padding:28px 30px;box-shadow:var(--shadow-l);animation:riseIn .4s var(--ease)}
+#detailCard h3{font-size:20px;margin-bottom:8px}
+#detailCard .badge{display:inline-block;font-size:11.5px;padding:2px 10px;border-radius:99px;background:#F3E9E2;color:#B26A3B;margin-left:8px;vertical-align:2px}
+#detailCard .badge.ok{background:#E2F0E7;color:#2E7D52}
+#detailCard p{color:var(--sub);margin:10px 0;line-height:1.75}
+#detailCard .row{display:flex;gap:10px;margin-top:20px;flex-wrap:wrap}
+.clickable{cursor:pointer}
+#voiceBtn{font-weight:600}
+#voiceBtn.listening{background:linear-gradient(120deg,#E85D4A,#D63A2A)!important;color:#fff!important;border-color:transparent;animation:voicePulse 1.1s ease-in-out infinite}
+@keyframes voicePulse{0%,100%{box-shadow:0 0 0 0 rgba(232,93,74,.45)}50%{box-shadow:0 0 0 9px rgba(232,93,74,0)}}
+body.dark{--bg:#1E1C1A;--card:#2A2724;--ink:#F0EBE4;--sub:#B8AEA2;--aux:#8A8074;--line:rgba(255,255,255,.09)}
+body.dark #side{background:linear-gradient(180deg,#262320,#201D1B)}
+body.dark .tbtn,body.dark .switch,body.dark .chip{background:#332F2B;color:#D8CFC2}
+body.dark #composer{background:rgba(42,39,36,.94)}
+body.dark .navitem{color:#CFC6B8}
+
+/* ===== 2026-12-14 用户: 进化挪底 + 字体居中 + 无半框遮挡 ===== */
+button{display:inline-flex;align-items:center;justify-content:center;text-align:center;line-height:1.25}
+.navitem{justify-content:flex-start;text-align:left}
+.popitem{justify-content:flex-start;text-align:left}
+.qgrid button{justify-content:flex-start;text-align:left}
+.octo button{flex-direction:column}
+.capitem{flex-direction:column}
+.logo .phone,#sendBtn,.bell{display:grid;place-items:center}
+.tbtn,.chip,.btn,.card .use,.gcard .use,.slide .go,.modes button,.switch{white-space:nowrap;flex:none;justify-content:center;text-align:center}
+.chip,.tbtn{overflow:visible}
+.dragrow,.sceneMarquee,.abilityMarquee{-webkit-mask-image:none;mask-image:none;overflow:hidden}
+.dragrow .inner{flex-wrap:wrap;overflow:visible;padding:4px 2px 10px;cursor:default}
+.abilityTrack,.sceneTrack{padding:4px 2px 12px;scroll-snap-type:x mandatory}
+.abilityCard{width:calc((100% - 34px)/4);min-width:0;scroll-snap-align:start}
+.sceneBlock{width:calc((100% - 31px)/4);min-width:0;scroll-snap-align:start}
+.wrap{padding-bottom:120px}
+#page-brain .card{width:auto}
+.gcard,.card,.lrow,.stat,.sceneBlock,.bubble{overflow:visible}
+.lrow .use,.lrow .btn{margin-left:auto}
+input.field,textarea.field,select.field{text-align:left}
+.hero,.center,.empty{text-align:center}
+</style></head>
+<body>
+<div id="app">
+ <aside id="side">
+  <div class="logo">
+   <img src="portal-logo.svg" class="clickable" title="回首页新会话" onclick="newChat()" style="width:36px;height:36px;object-fit:contain" alt="Desktop Agent">
+   <b class="clickable" title="回首页新会话" onclick="newChat()">Desktop Agent</b>
+   <button class="phone" title="手机端连接状态" onclick="openDetail('手机端','未直连','手机端与桌面端目前没有直连通道。技能、空间同源指的是 Desktop Agent 产品内部，桌面端要等外部开通权限窗口后才能和手机端同步。','需要：外部开通桌面端权限窗口。开通后这里会出现扫码配对入口，配对成功即可同步会话与空间。','去连接页看状态',&quot;closeDetail();go('connect')&quot;)">
+    <svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><rect x="7" y="2.5" width="10" height="19" rx="2.5"/><line x1="10.5" y1="18.5" x2="13.5" y2="18.5"/></svg>
+   </button>
+  </div>
+  <nav id="nav"><div id="navPill"></div></nav>
+  <div id="sessions"><h5>会话</h5><div id="sessList"></div></div>
+  <div id="me" onclick="togglePop('mePop',this)">
+   <div class="avatar">跃</div>
+   <div><b>用户</b><small>桌面 Agent</small></div>
+   <button class="bell" title="通知" style="margin-left:auto;color:var(--sub);display:grid;place-items:center;width:30px;height:30px" onclick="event.stopPropagation();openNotify()"><svg width="18" height="18" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.8"><path d="M18 8a6 6 0 1 0-12 0c0 7-3 8-3 8h18s-3-1-3-8"/><path d="M13.7 20a2 2 0 0 1-3.4 0"/></svg></button>
+  </div>
+ </aside>
+ <main id="main">
+  <section class="page on" id="page-home"></section>
+  <section class="page" id="page-discover"></section>
+  <section class="page" id="page-apps"></section>
+  <section class="page" id="page-experts"></section>
+  <section class="page" id="page-skills"></section>
+  <section class="page" id="page-space"></section>
+  <section class="page" id="page-data"></section>
+  <section class="page" id="page-connect"></section>
+  <section class="page" id="page-plan"></section>
+  <section class="page" id="page-brain"></section>
+  <div id="quickPanel"></div>
+  <button id="orbBtn" title="找小MO" onclick="toggleQuick()"><span>小MO</span></button>
+ </main>
+</div>
+<div class="pop" id="modelPop" style="width:320px"></div>
+<div class="pop" id="plusPop" style="width:300px"></div>
+<div class="pop" id="mePop" style="width:270px"></div>
+<div class="pop" id="skillPop" style="width:420px"></div>
+<div class="pop" id="connPop" style="width:380px"></div>
+<div id="toast"></div>
+<div id="detailMask" onclick="if(event.target===this)closeDetail()"><div id="detailCard"></div></div>
+<script>
+"use strict";
+/* ---------- bridge ---------- */
+let _bid=0; const _cbs={},_scbs={};
+window.__bridgeReply=(id,payload)=>{const f=_cbs[id]; if(f){delete _cbs[id];delete _scbs[id]; f(payload);}};
+window.__bridgeStream=(id,chunk)=>{const f=_scbs[id]; if(f)f(chunk);};
+function bridge(action,extra,onStream){return new Promise(res=>{
+  if(!window.chrome||!chrome.webview){res({error:"no-host"});return;}
+  const id="b"+(++_bid); _cbs[id]=res; if(onStream)_scbs[id]=onStream;
+  chrome.webview.postMessage(JSON.stringify(Object.assign({id,action},extra||{})));
+  setTimeout(()=>{if(_cbs[id]){delete _cbs[id];delete _scbs[id];res({error:"timeout"});}},650000);
+});}
+/* ---------- real data ---------- */
+let SKILLS=[];let SKILL_META={};let SCRIPTS=[];
+const CONNECTORS=[
+["外部模型接口","用户自备模型 API","未接通","在配置中填入自己的 base_url、model 与 API Key 后接通"],
+["企业通讯机器人","通用连接器示例","未接通","只收消息出草稿，用户确认后手动发送，绝不自动回复"],
+["地图","位置与通勤","未接通","申请自己的地图开放平台 API Key 后填入即可"],
+["会议","会议","未接通","用自己的会议账号 OAuth 授权或企业 API 凭证"],
+["TTS 语音合成","本机音色","本机可用","本地合成脚本示例"],
+["笔记","笔记","未接通","用自己的笔记账号授权/API Token"],
+["团队通讯","通用连接器示例","未接通","本地中继示例：长连接收消息进桌面端收件箱"]];
+let state={imConnector:{state:"未接通",detail:"",hasCreds:false,inbox:[]},teamChat:{state:"未接通",detail:"",inbox:[]},model:"Deepseek-V4.1-Flash",dsModel:"deepseek-flash",fast:false,mode:0,spaces:[],plans:[],memory:[],apps:[],hasKey:false,detect:{},connOn:{},sessions:[],reports:[],curSess:null,skill:null,expert:null,tool:null,attach:[],skillCat:"全部"};
+CONNECTORS.forEach(c=>state.connOn[c[0]]=false); /* 本地开关默认关，开关不代表接通 */
+/* 技能验真：桌面端只有 DeepSeek 生成 + 本地文件/知识库/音色，没有外部数据与云端工具执行层 */
+const PC_SKILL="电脑操纵 Computer Use";
+const BLOCKED_SKILLS=new Set(["agent-reach","web-access","customer-dynamic-tracker","database-skill-creator","macro-market-trend-query","new-home-match","new-house","resale-matching","tianjin-community-review-full","haokanfang-qa","property-platform-service-shared","owner-service","convert-to-markdown","school-zone-comparison","AI小客-购房前置决策分析报告","research","odin-broadcast","obs-init","trademark-search","slides-visual-loop","Excel数据分析全能工具","knowledge-base-governance"]);
+function skillAvail(n){const m=SKILL_META[n]||{};
+ if(n.startsWith("external-")||m.cat==="房产平台官方数据")return "EXTERNAL-CLI已登录 · 数据接口EXTERNAL_BLOCKED待合规通道";
+ if(n.startsWith("imcli-"))return "未接通 · 企业通讯CLI未桥接桌面端";
+ if(n.startsWith("talkreel-")&&n!=="talkreel-topic")return "未接通 · TalkReel生成未接入";
+ if(n==="portal"||n==="portal-cli"||(n.startsWith("portal-")&&n!=="portal-html-page"))return "";
+ if(BLOCKED_SKILLS.has(n))return "待开通 · 依赖外部数据/联网工具";
+ return "";}
+function realSkills(){return SKILLS.filter(n=>!skillAvail(n));}
+const $=s=>document.querySelector(s), $$=s=>[...document.querySelectorAll(s)];
+const esc=s=>String(s==null?"":s).replace(/[&<>"']/g,c=>({"&":"&amp;","<":"&lt;",">":"&gt;",'"':"&quot;","'":"&#39;"}[c]));
+let toastTimer;
+function toast(t){const el=$("#toast");el.textContent=t;el.classList.add("show");clearTimeout(toastTimer);toastTimer=setTimeout(()=>el.classList.remove("show"),3200);}
+window.__imConnectorEvent=function(ev){
+ if(!ev)return;
+ if(ev.type==="status"){state.imConnector.state=ev.state;state.imConnector.detail=ev.detail;const b=$("#imConnectorBadge");if(b){b.textContent=ev.state;b.style.background=ev.state==="已接通"?"#E2F0E7":"#F3E9E2";b.style.color=ev.state==="已接通"?"#2E7D52":"#B26A3B";}const d=$("#imConnectorDetail");if(d)d.textContent=ev.detail;}
+ if(ev.type==="message"||ev.type==="draft"){
+   const e=ev.entry;const i=state.imConnector.inbox.findIndex(x=>x.id===e.id);
+   if(i>=0)state.imConnector.inbox[i]=e;else state.imConnector.inbox.push(e);
+   toast(ev.type==="message"?"企业通讯机器人收到消息，草稿生成中（未自动发送）":"企业通讯草稿已生成，去连接页复制发送");
+   const box=$("#imConnectorInbox");if(box)box.innerHTML=imConnectorInboxHtml();
+ }
+};
+function imConnectorInboxHtml(){
+ const list=[...state.imConnector.inbox].slice(-20).reverse();
+ if(!list.length)return `<p style="color:#999">暂无机器人消息。群里@机器人「用户」或私聊机器人，这里实时出现并生成草稿。</p>`;
+ return list.map(e=>`<div style="border-top:1px solid #eee;padding:10px 0">
+  <div style="font-size:12px;color:#999">${esc((e.time||"").replace("T"," ").slice(0,19))} · ${e.chattype==="group"?"群聊@机器人":"私聊机器人"}</div>
+  <div style="margin:4px 0"><b>收到：</b>${esc(e.content)}</div>
+  <div style="margin:4px 0"><b>草稿（未发送）：</b>${e.draft?esc(e.draft):esc(e.draftState||"生成中")}</div>
+  ${e.draft?`<button class="btn ghost" onclick="copyDraft('${e.id}')">复制草稿</button>`:""}
+ </div>`).join("");
+}
+async function copyDraft(id){const e=state.imConnector.inbox.find(x=>x.id===id);if(!e||!e.draft)return;try{await navigator.clipboard.writeText(e.draft);toast("草稿已复制，去企业通讯粘贴发送");}catch(_){toast("复制失败，手动选中复制");}}
+async function saveImConnectorCreds(){const botId=$("#wcBotId").value.trim(),secret=$("#wcSecret").value.trim();if(!botId||!secret){toast("Bot ID 和 Secret 都要填");return;}
+ const r=await bridge("imConnectorSaveCreds",{botId,secret});if(r&&r.ok){toast("凭证已加密保存，连接中…");setTimeout(renderConnect,2500);}else toast("保存失败："+((r&&r.error)||""));}
+async function refreshTeamChat(){const r=await bridge("teamChatStatus");if(r&&!r.error){state.teamChat.state=r.state;state.teamChat.detail=r.detail;state.teamChat.inbox=(r.inbox||"").split("\n").filter(Boolean).map(l=>{try{return JSON.parse(l)}catch(_){return null}}).filter(Boolean);}}
+function teamChatInboxHtml(){const list=[...state.teamChat.inbox].slice(-20).reverse();if(!list.length)return `<p style="color:#999">暂无中继收到的消息。群里@机器人「文案-DeepSeek」，消息会实时进这里（大脑密钥未填时机器人会回提示）。</p>`;return list.map(e=>`<div style="border-top:1px solid #eee;padding:10px 0"><div style="font-size:12px;color:#999">${esc((e.time||"").replace("T"," ").slice(0,19))} · ${esc(e.type||"")}</div><div style="margin:4px 0"><b>收到：</b>${esc(e.text)}</div></div>`).join("");}
+async function sendTeamChatTest(){toast("团队通讯测试发送中…");const r=await bridge("teamChatSendTest");if(r&&r.ok){toast("团队通讯测试已发到你的群，去团队通讯看一眼");await refreshTeamChat();renderConnect();}else toast("团队通讯测试失败："+((r&&(r.error||r.output))||"无响应"));}
+
+async function companyOutRun(action,payload,label){
+ const out=$("#companyOut"); if(out)out.textContent=label+"实测中…";
+ const r=await bridge(action,payload||{});
+ const t=r&&r.text?r.text:("❌ "+((r&&r.error)||"无响应"));
+ if(out)out.textContent=t; return t;
+}
+async function companyStatusTest(){return companyOutRun("companyStatus",{},"本机 CLI/Key 状态");}
+async function buildingTest(){return companyOutRun("buildingMcp",{},"building MCP");}
+async function keAoeTest(){return companyOutRun("keAoeQuery",{query:"本地在售三居"},"EXTERNAL-CLI 查房源");}
+async function portalModelTest(){const cm=state.model.startsWith("External·")?state.model.replace("External·",""):"Deepseek-V4.1-Flash";return companyOutRun("nativeCompanyChat",{prompt:"你好，请只用一句话回复：外部模型测试成功。",model:cm},"原生外部模型接口 "+cm+"（待官方开通）");}
+function nativeLoginStart(provider){return bridge("nativeLoginStart",{provider:provider||"imConnector"}).then(r=>{toast("原生扫码登录："+((r&&(r.error||r.message))||"待官方开通"));return r;});}
+async function refreshImConnector(){const r=await bridge("imConnectorStatus");if(r&&!r.error){state.imConnector.state=r.state;state.imConnector.detail=r.detail;state.imConnector.hasCreds=!!r.hasCreds;try{state.imConnector.inbox=JSON.parse(r.inbox||"[]");}catch(_){state.imConnector.inbox=[];}}}
+/* ---------- nav ---------- */
+const NAV=[["home","新建","New","M12 5v14M5 12h14"],["discover","发现","Discover","M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"],["apps","应用","Apps","M4 4h7v7H4zM13 4h7v7h-7zM4 13h7v7H4zM13 13h7v7h-7z"],["experts","专家","Experts","M12 12a4 4 0 1 0 0-8 4 4 0 0 0 0 8zM4 21c0-4 3.6-6 8-6s8 2 8 6"],["skills","技能","Skills","M13 2L4.5 13.5H11L9.5 22 19 10h-6.5z"],["space","空间","Space","M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"],["data","数据","Data","M5 20V10M12 20V4M19 20v-7"],["connect","连接","Connect","M9 15l6-6M11 5l2-2a4 4 0 0 1 6 6l-2 2M13 19l-2 2a4 4 0 0 1-6-6l2-2"],["plan","计划","Plan","M5 5h14v15H5zM5 10h14M9 3v4M15 3v4"],["brain","进化","Brain","M12 3a5 5 0 0 1 5 5c2.5.5 4 2.5 4 5a5 5 0 0 1-5 5H8a5 5 0 0 1-5-5c0-2.5 1.5-4.5 4-5a5 5 0 0 1 5-5z"]];
+let curPage="home";
+function buildNav(){
+ $("#nav").insertAdjacentHTML("beforeend",NAV.map(n=>
+  `<button class="navitem${n[0]===curPage?" on":""}" data-page="${n[0]}" onclick="${n[0]==='home'?'newChat()':`go('${n[0]}')`}">
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${n[3]}"/></svg>${n[1]}<small>${n[2]}</small></button>`).join(""));
+ movePill();
+}
+function movePill(){
+ const on=$(".navitem.on"),pill=$("#navPill"); if(!on)return;
+ pill.style.transform=`translateY(${on.offsetTop}px)`;
+}
+function go(page){
+ curPage=page;
+ $$(".navitem").forEach(b=>b.classList.toggle("on",b.dataset.page===page));
+ movePill();
+ $$(".page").forEach(p=>p.classList.toggle("on",p.id==="page-"+page));
+ $$(".capitem").forEach(b=>b.classList.toggle("on",b.dataset.page===page));
+ closePops(); $("#quickPanel").classList.remove("open");
+ renderPage(page);
+}
+/* ---------- drag-scroll with inertia + snap ---------- */
+function makeDraggable(el){
+ if(!el||el._drag)return; el._drag=true;
+ let down=false,startX=0,startL=0,lastX=0,lastT=0,vel=0,moved=false,raf;
+ el.addEventListener("pointerdown",e=>{
+   if(e.button!==0)return; down=true;moved=false;startX=lastX=e.clientX;startL=el.scrollLeft;lastT=performance.now();vel=0;
+   cancelAnimationFrame(raf);
+ });
+ el.addEventListener("pointermove",e=>{
+   if(!down)return; const dx=e.clientX-startX;
+   if(Math.abs(dx)>4&&!moved){moved=true;el.classList.add("dragging");try{el.setPointerCapture(e.pointerId);}catch(_){}}
+   el.scrollLeft=startL-dx;
+   const now=performance.now(),dt=Math.max(1,now-lastT);
+   vel=(e.clientX-lastX)/dt*16; lastX=e.clientX;lastT=now;
+ });
+ const end=()=>{
+   if(!down)return; down=false; el.classList.remove("dragging");
+   let v=-vel;
+   const step=()=>{
+     if(Math.abs(v)<0.4){snapTo(el);return;}
+     el.scrollLeft+=v; v*=0.94; raf=requestAnimationFrame(step);
+   };
+   if(moved)requestAnimationFrame(step); else snapTo(el);
+   if(moved){const kill=ev=>{ev.stopPropagation();ev.preventDefault();el.removeEventListener("click",kill,true);};
+     el.addEventListener("click",kill,true); setTimeout(()=>el.removeEventListener("click",kill,true),60);}
+ };
+ el.addEventListener("pointerup",end); el.addEventListener("pointercancel",end);
+ el.addEventListener("wheel",e=>{
+   if(Math.abs(e.deltaY)>Math.abs(e.deltaX)){e.preventDefault();el.scrollLeft+=e.deltaY;}
+ },{passive:false});
+}
+function snapTo(el){
+ const kids=[...el.children]; if(!kids.length)return;
+ const mid=el.scrollLeft+26; let best=null,bd=1e9;
+ kids.forEach(k=>{const d=Math.abs(k.offsetLeft-26-mid+26);if(d<bd){bd=d;best=k;}});
+ if(best)el.scrollTo({left:best.offsetLeft-26,behavior:"smooth"});
+}
+function dragRow(innerHtml){return `<div class="dragrow"><div class="inner">${innerHtml}</div></div>`;}
+function initDrags(scope){(scope||document).querySelectorAll(".dragrow .inner").forEach(makeDraggable);}
+/* ---------- carousel (auto + drag + dots, hover pause) ---------- */
+function initCarousel(root){
+ const track=root.querySelector(".track"),slides=track.children.length,dots=root.querySelector(".dots");
+ let idx=0,timer=null,dragX=null,startT=0;
+ dots.innerHTML=Array.from({length:slides},(_,i)=>`<i data-i="${i}"></i>`).join("");
+ const show=i=>{idx=(i+slides)%slides;track.style.transform=`translateX(${-idx*100}%)`;
+   dots.querySelectorAll("i").forEach((d,j)=>d.classList.toggle("on",j===idx));};
+ const play=()=>{stop();timer=setInterval(()=>show(idx+1),4200);};
+ const stop=()=>{if(timer)clearInterval(timer);timer=null;};
+ dots.querySelectorAll("i").forEach(d=>d.onclick=e=>{e.stopPropagation();show(+d.dataset.i);play();});
+ root.addEventListener("mouseenter",stop); root.addEventListener("mouseleave",play);
+ root.addEventListener("pointerdown",e=>{dragX=e.clientX;startT=-idx*root.clientWidth;track.classList.add("dragging");root.setPointerCapture(e.pointerId);stop();});
+ root.addEventListener("pointermove",e=>{if(dragX===null)return;
+   const dx=e.clientX-dragX; track.style.transform=`translateX(${startT+dx}px)`;});
+ const end=e=>{if(dragX===null)return;const dx=e.clientX-dragX;dragX=null;track.classList.remove("dragging");
+   if(dx<-60)show(idx+1);else if(dx>60)show(idx-1);else show(idx); play();
+   if(Math.abs(dx)>10){const kill=ev=>{ev.stopPropagation();ev.preventDefault();root.removeEventListener("click",kill,true);};
+     root.addEventListener("click",kill,true); setTimeout(()=>root.removeEventListener("click",kill,true),80);}};
+ root.addEventListener("pointerup",end);root.addEventListener("pointercancel",end);
+ root.addEventListener("wheel",e=>{if(Math.abs(e.deltaX)>24){e.preventDefault();show(idx+(e.deltaX>0?1:-1));play();}},{passive:false});
+ show(0);play();
+}
+/* ---------- home ---------- */
+const SLIDES=[
+ ["s1","技能库","可用技能 DeepSeek 执行，待开通标注清楚。","去技能库","skills"],
+ ["s2","空间","本地板块房源笔记。","打开空间","space"],
+ ["s3","连接","真实状态，未接通就是未接通。","看连接","connect"],
+ ["s4","计划","本地计划，到点生成清单提醒。","建计划","plan"]];
+const SCENES=[["卖房下一步怎么走","业主挂了三个月没动静，先帮我捋捋"],["二手带看怎么安排","周末带看三套，帮我排个顺序和话术"],["新房怎么选不踩坑","本地板块新房，帮我列对比要点"],["客户三天没回","帮我换个由头复聊，不显得催"],["业主问没带看","帮我列核实清单、组织回复"],["客户问首付月供","首套公积金，帮我算清首付和月供"],["同小区怎么定价","帮我捋定价思路和沟通话术"],["带看前备课","这套房优缺点和周边，帮我列一页"],["业主想降价","降多少合适，帮我组织沟通话术"],["朋友圈发什么","今天带看结束，帮我写条朋友圈"]];
+function renderHome(){
+ const el=$("#page-home");
+ el.innerHTML=`<div class="wrap">
+  <div class="hero rise"><h1>Desktop Agent</h1><span class="sub">房产平台 AI 工作台</span>
+   <div class="center"><div class="modes"><div id="modePill"></div>
+    <button class="${state.mode===0?"on":""}" onclick="setMode(0,this)">任务助手</button>
+    <button class="${state.mode===1?"on":""}" onclick="setMode(1,this)">应用构建</button>
+   </div></div>
+  </div>
+  <div id="composer" class="rise" style="animation-delay:60ms">
+   <textarea id="input" rows="2" placeholder="和Portal一起工作，使用@唤起更多可能"></textarea>
+   <div id="toolrow"><div class="tools">
+    <button class="tbtn" onclick="togglePop('plusPop',this)">＋</button>
+    <button class="tbtn" onclick="openSkillPicker()">⚡ 技能</button>
+    <button class="tbtn" onclick="analyzeLocalData()">本机数据分析</button>
+    <button class="tbtn" onclick="brainstorm()">头脑风暴</button>
+    <span style="flex:1"></span>
+    <button class="switch ${state.fast?"on":""}" id="fastSw" onclick="toggleFast(this)" title="极速开关：开=DeepSeek Flash 快速短答；关=DeepSeek V4 Pro 深度回答">⚡ 极速<span class="sw"></span></button>
+    <button class="tbtn modelPill" onclick="togglePop('modelPop',this)"><span id="modelName">${esc(state.model.replace("External·",""))}</span> ▾</button>
+    <button class="tbtn" id="voiceBtn" onclick="toggleVoice()" title="语音输入：点一下开始说话，再点一下结束，转成文字填进输入框"><svg width="15" height="15" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.1" stroke-linecap="round"><rect x="9" y="2.5" width="6" height="11" rx="3"/><path d="M5.5 11a6.5 6.5 0 0 0 13 0M12 17.5V21M8.5 21h7"/></svg><span id="voiceLabel">语音输入</span></button>
+    <button id="sendBtn" onclick="sendDraft()" title="生成草稿"><svg width="17" height="17" viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="2.2" stroke-linecap="round"><path d="M12 19V5M5 12l7-7 7 7"/></svg></button>
+   </div></div>
+  </div>
+  <div id="chat"></div>
+  <div class="abilityZone rise" style="animation-delay:120ms">
+  <div class="rowHead"><h4>好能力，在 <span class="portalWord">Desktop Agent</span> 汇聚</h4><button class="more" onclick="go('experts')">全部专家 →</button></div>
+  <div class="abilityMarquee"><div class="abilityTrack" id="abilityTrack">${EXPERTS.concat(EXPERTS).map((e,i)=>`<div class="card abilityCard clickable" title="召唤${e[0]}" onclick="useExpert('${e[0]}')" style="animation-delay:${i*55}ms">
+    <div class="team"><div class="ic" style="background:${["#FBE3D3","#E9DEF9","#DCEEE6","#FFF0D6","#DCEBF5","#F7DCC4"][i%6]}">${["🧑‍💼","🧮","🏠","🤝","🎬","📞"][i%6]}</div><b>${e[0]}</b></div>
+    <p>${e[1]}</p>
+    <div class="meta"><span>本地专家</span><button class="use" onclick="useExpert('${e[0]}')">使用</button></div>
+   </div>`).join("")}</div></div>
+  </div>
+  <div class="rowHead"><h4>场景气泡</h4></div>
+  <div class="sceneMarquee"><div class="sceneTrack" id="sceneTrack">
+   ${SCENES.concat(SCENES).map(s=>`<div class="sceneBlock" onclick="fillInput('${s[1]}')"><b>${s[0]}</b><p>${s[1]}</p></div>`).join("")}
+  </div></div>
+  <div class="rowHead"><h4>常用技能</h4><button class="more" onclick="go('skills')">可用 ${realSkills().length} 个 →</button></div>
+  ${dragRow(realSkills().slice(0,16).map(s=>`<button class="chip" onclick="useSkill('${s}')">⚡ ${s}</button>`).join(""))}
+  <div class="rowHead"><h4>本地记忆</h4></div>
+  <div id="memoryBox"></div>
+ </div>`;
+ const ta=$("#input"),comp=$("#composer");
+ ta.addEventListener("focus",()=>comp.classList.add("open"));
+ ta.addEventListener("input",()=>{comp.classList.add("open");ta.style.height="auto";ta.style.height=Math.min(150,ta.scrollHeight)+"px";
+   if(ta.value.endsWith("@"))openSkillPicker();});
+ ta.addEventListener("keydown",e=>{if(e.key==="Enter"&&!e.shiftKey){e.preventDefault();sendDraft();}});
+ setMode(state.mode,null,true);
+ initSceneMarquee(); initAbilityMarquee(); initDrags(el); renderMemory();
+}
+function initSceneMarquee(){
+ const el=$("#sceneTrack"); if(!el||el._mq)return; el._mq=true;
+ let pause=false,drag=false,sx=0,sl=0,moved=false;
+ el.addEventListener("mouseenter",()=>pause=true);
+ el.addEventListener("mouseleave",()=>pause=false);
+ el.addEventListener("pointerdown",e=>{drag=true;moved=false;sx=e.clientX;sl=el.scrollLeft;el.classList.add("dragging");});
+ el.addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-sx;if(Math.abs(dx)>4)moved=true;el.scrollLeft=sl-dx;});
+ const end=()=>{drag=false;el.classList.remove("dragging");
+   if(moved){const kill=ev=>{ev.stopPropagation();ev.preventDefault();el.removeEventListener("click",kill,true);};
+     el.addEventListener("click",kill,true);setTimeout(()=>el.removeEventListener("click",kill,true),80);}};
+ el.addEventListener("pointerup",end);el.addEventListener("pointercancel",end);
+ const step=()=>{if(!document.body.contains(el))return;
+   if(!pause&&!drag&&el.children.length){const w=el.children[0].offsetWidth+10;const half=el.scrollWidth/2;
+     if(el.scrollLeft>=half-w)el.scrollLeft-=half;
+     el.scrollBy({left:w,behavior:"smooth"});}
+   setTimeout(step,3200);};
+ setTimeout(step,3200);
+}
+function initAbilityMarquee(){
+ const el=$("#abilityTrack"); if(!el||el._mq)return; el._mq=true;
+ let pause=false,drag=false,sx=0,sl=0,moved=false;
+ el.addEventListener("mouseenter",()=>pause=true);
+ el.addEventListener("mouseleave",()=>pause=false);
+ el.addEventListener("pointerdown",e=>{drag=true;moved=false;sx=e.clientX;sl=el.scrollLeft;el.classList.add("dragging");});
+ el.addEventListener("pointermove",e=>{if(!drag)return;const dx=e.clientX-sx;if(Math.abs(dx)>4)moved=true;el.scrollLeft=sl-dx;});
+ const end=()=>{drag=false;el.classList.remove("dragging");
+   if(moved){const kill=ev=>{ev.stopPropagation();ev.preventDefault();el.removeEventListener("click",kill,true);};
+     el.addEventListener("click",kill,true);setTimeout(()=>el.removeEventListener("click",kill,true),80);}};
+ el.addEventListener("pointerup",end);el.addEventListener("pointercancel",end);
+ const step=()=>{if(!document.body.contains(el))return;
+   if(!pause&&!drag&&el.children.length){const w=el.children[0].offsetWidth+10;const half=el.scrollWidth/2;
+     if(el.scrollLeft>=half-w)el.scrollLeft-=half;
+     el.scrollBy({left:w,behavior:"smooth"});}
+   setTimeout(step,3200);};
+ setTimeout(step,3200);
+}
+function setMode(m,btn,instant){
+ state.mode=m;
+ const btns=$$(".modes button"),pill=$("#modePill"); if(!btns.length)return;
+ btns.forEach((b,i)=>b.classList.toggle("on",i===m));
+ const b=btns[m]; pill.style.left=b.offsetLeft+"px"; pill.style.width=b.offsetWidth+"px";
+ if(!instant)toast(m===0?"任务助手：起草回复、挖需求":"应用构建：描述需求，沉淀为本地应用");
+}
+function fillInput(t){if(curPage!=="home")go("home");const ta=$("#input");if(!ta){setTimeout(()=>fillInput(t),80);return;}
+ ta.value=t;$("#composer").classList.add("open");ta.focus();
+ if(!$("#page-home").classList.contains("chatmode"))ta.scrollIntoView({behavior:"smooth",block:"center"});}
+function useSkill(name){fillInput("@"+name+" ");}
+function syncFastUI(){const sw=$("#fastSw");if(sw)sw.classList.toggle("on",state.fast);
+ const mn=$("#modelName");if(mn)mn.textContent=state.model.replace("External·","");}
+function toggleFast(el){state.fast=!state.fast;
+ state.dsModel=state.fast?"deepseek-flash":"deepseek-v4-pro";
+ state.model=state.fast?"Deepseek-V4.1-Flash":"DeepSeek-v4-Pro";
+ syncFastUI();
+ bridge("saveDsModel",{model:state.dsModel});
+ bridge("saveFast",{fast:state.fast});bridge("saveUiModel",{model:state.model});
+ toast(state.fast?"⚡ 极速开：DeepSeek Flash 快速短答":"极速关：DeepSeek V4 Pro 深度回答");}
+function renderMemory(){
+ const box=$("#memoryBox"); if(!box)return;
+ if(!state.memory.length){box.innerHTML=`<div class="empty" style="padding:34px"><div class="big">🧠</div><h3>记忆库还是空的</h3><p>生成草稿后点「沉淀为话术」，就会存进本机记忆，越用越懂你。</p></div>`;return;}
+ box.innerHTML=dragRow(state.memory.map((m,i)=>`<div class="card clickable" title="点一下填进输入框" onclick="fillInput(state.memory[${i}].text||state.memory[${i}])" style="width:300px"><b>话术沉淀</b><p style="min-height:0">${esc(typeof m==="string"?m:(m.text||JSON.stringify(m)))}</p></div>`).join(""));
+ initDrags(box);
+}
+/* ---------- 头脑风暴 / 数据分析（验真后实现） ---------- */
+async function brainstorm(){
+ const ta=$("#input");const topic=(ta&&ta.value.trim())||"这套房怎么卖得更快";
+ if(ta)ta.value="";
+ await askAI({tag:"头脑风暴",history:true,
+  system:sysBase("头脑风暴模式：围绕主题发散给8-10个不同角度的点子，每个点子一句话说清做法和预期效果，最后挑出最值得先试的3个并排序。不编造房源价格数据。"),
+  user:"头脑风暴："+topic,
+  fallback:()=>draftRules(topic)});
+}
+async function analyzeLocalData(){
+ const notes=state.spaces.reduce((a,s)=>a+(s.notes||[]).length,0);
+ const local="本机真实数据：可用技能"+realSkills().length+"个、待开通技能"+(SKILLS.length-realSkills().length)+"个、记忆沉淀"+state.memory.length+"条、本地空间"+state.spaces.length+"个（笔记"+notes+"条）、本地计划"+state.plans.length+"个、本地应用"+state.apps.length+"个、历史会话"+state.sessions.length+"个、生成报告"+state.reports.length+"份。空间："+state.spaces.map(s=>s.name+"("+((s.notes||[]).length)+"条)").join("、")+"。计划："+state.plans.map(p=>p.name+" "+p.time).join("、")+"。";
+ await askAI({tag:"数据分析 · 本机数据",history:false,
+  system:sysBase("数据分析模式：只分析下面给出的本机真实计数和清单，给出结构、异常和下一步建议。公司成交/房源/客源数据未接通，绝不编造市场数据；需要外部数据时明确说待开通。"),
+  user:"分析我的本机工作数据：\n"+local,
+  fallback:()=>local+"\n\n（没填 DeepSeek Key，先给真实计数；填 Key 后做深度分析。公司成交数据未接通，不编造。）"});
+}
+/* ---------- draft generation ---------- */
+function draftRules(q){
+ const first="您好，我是房产用户。您咨询的这套我正在核实在售状态和房东最新报价，稍等我一下。";
+ if(state.fast)return first+"您是自住，还是给孩子/老人买？";
+ let topic="您是自住，还是给孩子/老人买？预算大概在哪个区间，我好帮您筛得准一点。";
+ if(/首付|贷款|月供|公积金/.test(q))topic="您是首套还是二套？公积金还是商贷？我帮您把首付和月供算清楚再发您。";
+ else if(/看房|带看|周末|什么时候能看/.test(q))topic="这套随时能看。您周末方便还是工作日晚上方便？我提前跟业主约好，不让您白跑。";
+ else if(/便宜|砍价|最低|少点/.test(q))topic="价格我先跟业主核实最新口径，实在价我第一时间告诉您，不跟您报虚的。您心里价位大概多少？";
+ else if(/学校|学区|上学/.test(q))topic="学校这块我核实完最新划片再回您，不敢瞎承诺。孩子是明年入学吗？";
+ return first+"\n\n后续追问：\n1. "+topic+"\n2. 您现在住哪边，换房还是首套？\n3. 楼层朝向有偏好吗？\n4. 方便留个电话吗，核实完我直接打给您说清楚。";
+}
+async function sendDraft(){
+ const ta=$("#input"),q=ta.value.trim(); if(!q){toast("先输入客户咨询");ta.focus();return;}
+ const chat=$("#chat");
+ chat.insertAdjacentHTML("beforeend",`<div class="msg me">${esc(q)}</div>`);
+ ta.value="";ta.style.height="auto";
+ const ai=document.createElement("div");ai.className="msg ai";
+ ai.innerHTML=`<span class="tag">草稿 · 未发送${state.fast?" · 极速":""}</span><div class="thinking"><i></i><i></i><i></i></div>`;
+ chat.appendChild(ai); ai.scrollIntoView({behavior:"smooth",block:"center"});
+ let text=null;
+ if(state.hasKey){
+   const r=await bridge("deepseekChat",{prompt:q});
+   if(r&&r.text)text=r.text;
+ }
+ if(!text)text=draftRules(q)+(state.hasKey?"":"\n\n（本地话术规则生成；在连接页填 DeepSeek Key 可真实调用模型）");
+ /* typewriter */
+ const body=document.createElement("div"); ai.querySelector(".thinking").replaceWith(body);
+ let i=0; const step=()=>{i+=2;body.textContent=text.slice(0,i);
+   if(i<text.length)setTimeout(step,14); else finish();};
+ const finish=()=>{
+   ai.insertAdjacentHTML("beforeend",`<div class="acts">
+     <button onclick="navigator.clipboard&&navigator.clipboard.writeText(this.closest('.msg').dataset.text);toast('草稿已复制，你确认后本人发送')">复制草稿</button>
+     <button onclick="saveMemory(this)">沉淀为话术</button></div>`);
+   ai.dataset.text=text;
+ };
+ step();
+ state.sessions.unshift({title:q.slice(0,22),time:"刚刚"}); renderSessions();
+}
+async function saveMemory(btn){
+ const text=btn.closest(".msg").dataset.text||"";
+ state.memory.unshift({text:text.slice(0,300),at:new Date().toISOString()});
+ await bridge("saveFile",{name:"memory.json",content:JSON.stringify(state.memory)});
+ renderMemory(); toast("已沉淀进本机记忆库");
+}
+function renderSessions(){
+ const box=$("#sessList"); if(!box)return;
+ box.innerHTML=state.sessions.length?state.sessions.map(s=>`<div class="sess"><span>${esc(s.title)}</span><time>${esc(s.time)}</time></div>`).join("")
+  :`<div class="sessEmpty">还没有会话。<br>在首页输入第一条客户咨询，这里就会出现。</div>`;
+}
+/* ---------- discover ---------- */
+function renderDiscover(){
+ const el=$("#page-discover");
+ const octo=[["experts","🧑‍💼","专家","linear-gradient(140deg,#FBE3D3,#F3C39B)"],["skills","⚡","技能","linear-gradient(140deg,#FFF0D6,#F8D9A0)"],["space","🗂️","知识库","linear-gradient(140deg,#E2F0E7,#B9DCCB)"],["apps","🧩","应用","linear-gradient(140deg,#E9DEF9,#CDB2EE)"],["data","📊","数据","linear-gradient(140deg,#DCEBF5,#A9CBE4)"],["connect","🔌","连接","linear-gradient(140deg,#FBE3D3,#EDA476)"],["plan","🗓️","计划","linear-gradient(140deg,#E2F0E7,#93C7AC)"],["home","✨","助手","linear-gradient(140deg,#F6C79B,#C9A6E8)"]];
+ el.innerHTML=`<div class="wrap wide">
+  <div class="discHead"><h2>发现</h2><p>技能、空间、连接、计划。</p></div>
+  <div class="octo">${octo.map((o,i)=>`<button style="animation-delay:${i*45}ms" onclick="go('${o[0]}')"><span class="oi" style="background:${o[3]}">${o[1]}</span>${o[2]}</button>`).join("")}</div>
+  <div class="rowHead"><h4>本周推荐</h4></div>
+  <div class="carousel" id="discCar" style="max-width:none;margin-top:0"><div class="track">
+   ${SLIDES.map(s=>`<div class="slide ${s[0]}"><h3>${s[1]}</h3><p>${s[2]}</p><button class="go" onclick="go('${s[4]}')">${s[3]} →</button></div>`).join("")}
+  </div><div class="dots"></div></div>
+  <div class="rowHead"><h4>常用技能</h4><button class="more" onclick="go('skills')">可用 ${realSkills().length} 个 →</button></div>
+  ${dragRow(realSkills().map(s=>`<button class="chip" onclick="useSkill('${s}')">⚡ ${s}</button>`).join(""))}
+ </div>`;
+ initCarousel($("#discCar")); initDrags(el);
+}
+/* ---------- generic list pages ---------- */
+function searchBox(id,ph){return `<div class="search">🔍<input id="${id}" placeholder="${ph}"></div>`;}
+function renderSkills(){
+ const el=$("#page-skills");
+ const cats=["全部",...new Set(SKILLS.map(n=>(SKILL_META[n]||{}).cat).filter(Boolean))];
+ el.innerHTML=`<div class="wrap wide"><div class="phead"><h2>技能</h2><p>${realSkills().length} 个可用（DeepSeek + 本地执行）· ${SKILLS.length-realSkills().length} 个待开通（依赖外部数据/云端工具，标注清楚不充数）+ ${SCRIPTS.length} 条话术。</p></div>
+ ${searchBox("skillQ","搜索技能或话术，比如 业主 / 复聊")}
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin:14px 0">${cats.map(c=>`<button class="chip" style="${state.skillCat===c?'background:#FBE3D3;color:var(--peach-d);border-color:rgba(237,164,118,.6)':''}" onclick="state.skillCat='${c}';renderSkills()">${c}</button>`).join("")}</div>
+ <div class="grid" id="skillGrid"></div>
+ <div class="rowHead" style="margin-top:26px"><h4>销售话术库</h4></div>
+ <div class="grid" id="scriptGrid"></div></div>`;
+ const draw=q=>{
+   const list=SKILLS.filter(n=>{const m=SKILL_META[n]||{};return (state.skillCat==="全部"||m.cat===state.skillCat)&&(!q||n.includes(q)||(m.desc||"").includes(q)||(m.cat||"").includes(q));})
+     .sort((a,b)=>(skillAvail(a)?1:0)-(skillAvail(b)?1:0));
+   $("#skillGrid").innerHTML=list.length?list.map((n,i)=>{const m=SKILL_META[n]||{};const av=skillAvail(n);return `<div class="gcard${av?" clickable":""}" ${av?`onclick="skillDetail('${n.replace(/'/g,"\'")}')" title="点开看开通详情"`:""} style="animation-delay:${Math.min(i,14)*35}ms;${av?"opacity:.78":""}">
+     <b>⚡ ${esc(n)}</b>${av?` <span style="font-size:11.5px;padding:2px 8px;border-radius:99px;background:#F3E9E2;color:#B26A3B">未接通</span>`:""}<p>${esc(m.desc||"本地技能原文")}</p><p style="color:var(--aux);font-size:12px">${esc(m.cat||"")}${av?" · "+av:" · 可用"}</p>
+     ${av?`<button class="use" style="background:#E8E2D8;color:#8a6a4a;box-shadow:none" onclick="event.stopPropagation();skillDetail('${n.replace(/'/g,"\'")}')">待开通 · 看详情</button>`:`<button class="use" onclick="useSkill('${n.replace(/'/g,"\'")}')">召唤执行</button>`}</div>`;}).join("")
+    :`<div class="empty"><div class="big">🔍</div><h3>没找到这个技能</h3><p>换个关键词或分类试试。</p></div>`;
+   const sl=SCRIPTS.filter(x=>!q||x.title.includes(q)||x.cat.includes(q)).slice(0,60);
+   $("#scriptGrid").innerHTML=sl.length?sl.map((x,i)=>`<div class="gcard" style="animation-delay:${Math.min(i,14)*35}ms">
+     <b>💬 ${esc(x.title)}</b><p style="color:var(--aux);font-size:12px">${esc(x.cat)}</p>
+     <button class="use" onclick="useScript('${x.id}')">按话术起草</button></div>`).join("")
+    :`<div class="empty"><h3>话术没找到</h3></div>`;
+ };
+ draw(""); const q=$("#skillQ"); q.addEventListener("input",e=>draw(e.target.value.trim()));
+}
+function useScript(id){const x=SCRIPTS.find(v=>v.id===id);if(!x)return;const key="话术·"+x.title;SKILL_META[key]={cat:x.cat,desc:x.title,prompt:"按用户销售话术库《"+x.title+"》（"+x.cat+"）起草，参考原文：\n"+(x.excerpt||"")};useSkill(key);}
+function renderExperts(){
+ $("#page-experts").innerHTML=`<div class="wrap wide"><div class="phead"><h2>专家</h2><p>公司专家智能体在 Desktop Agent 产品内，桌面版等外部开通权限窗口后同步。</p></div>
+ <div class="empty"><div class="big">🧑‍💼</div><h3>暂无本地专家</h3><p>这里不编假专家。外部开通权限后，网页端/手机端的专家会出现在这里；现在先用技能库干活。</p>
+ <button class="btn" onclick="go('skills')">去技能库</button></div></div>`;
+}
+function renderApps(){
+ const el=$("#page-apps");
+ el.innerHTML=`<div class="wrap wide"><div class="phead"><h2>应用</h2><p>你自己沉淀的本地应用，存 E 盘，重启不丢。</p></div>
+ <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap">
+  <input class="field" id="appName" placeholder="应用名" style="flex:1;min-width:200px">
+  <input class="field" id="appPrompt" placeholder="需求" style="flex:2;min-width:260px">
+  <button class="btn" onclick="addApp()">新建应用</button></div>
+ <div class="grid" id="appGrid"></div></div>`;
+ drawApps();
+}
+function drawApps(){
+ const g=$("#appGrid"); if(!g)return;
+ g.innerHTML=state.apps.length?state.apps.map((a,i)=>`<div class="gcard" style="animation-delay:${i*45}ms">
+   <b>🧩 ${esc(a.name)}</b><p>${esc(a.prompt)}</p>
+   <button class="use" onclick="fillInput('${esc(a.prompt).replace(/'/g,"")}')">打开运行</button>
+   <button class="use" style="background:#fff;color:var(--sub);border:1px solid var(--line);box-shadow:none;margin-left:7px" onclick="delApp(${i})">删除</button></div>`).join("")
+  :`<div class="empty"><div class="big">🧩</div><h3>还没有本地应用</h3><p>把常用的需求沉淀成应用，下次一键运行。比如「带看备课」「月底复盘」。</p></div>`;
+}
+async function addApp(){
+ const name=$("#appName").value.trim(),prompt=$("#appPrompt").value.trim();
+ if(!name||!prompt){toast("应用名和需求都填一下");return;}
+ state.apps.unshift({name,prompt});
+ await bridge("saveFile",{name:"apps.json",content:JSON.stringify(state.apps)});
+ drawApps(); toast("应用已保存到本机");
+}
+async function delApp(i){state.apps.splice(i,1);
+ await bridge("saveFile",{name:"apps.json",content:JSON.stringify(state.apps)});drawApps();}
+function renderSpace(){
+ const el=$("#page-space");
+ el.innerHTML=`<div class="wrap wide"><div class="phead"><h2>空间 · 知识库</h2><p>本地空间真存真读（E 盘 spaces.json）。</p></div>
+ <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap">
+  <input class="field" id="spName" placeholder="空间名" style="flex:1;min-width:220px">
+  <button class="btn" onclick="addSpace()">新建空间</button></div>
+ ${searchBox("noteQ","搜索笔记")}
+ <div id="spaceList"></div></div>`;
+ drawSpaces("");
+ $("#noteQ").addEventListener("input",e=>drawSpaces(e.target.value.trim()));
+}
+function drawSpaces(q){
+ const box=$("#spaceList"); if(!box)return;
+ const list=state.spaces.map((s,si)=>({s,si})).filter(({s})=>!q||s.name.includes(q)||(s.notes||[]).some(n=>n.includes(q)));
+ box.innerHTML=list.length?list.map(({s,si})=>`<div class="gcard" style="margin-top:14px">
+   <b>🗂️ ${esc(s.name)}</b><p>${(s.notes||[]).length} 条笔记</p>
+   ${(s.notes||[]).filter(n=>!q||n.includes(q)).map(n=>`<div class="lrow" style="margin-top:9px;box-shadow:none"><p style="color:var(--ink)">${esc(n)}</p></div>`).join("")}
+   <div style="display:flex;gap:9px;margin-top:13px">
+    <input class="field" id="note-${si}" placeholder="笔记">
+    <button class="btn ghost" onclick="addNote(${si})">添加</button></div></div>`).join("")
+  :`<div class="empty"><div class="big">🗂️</div><h3>还没有空间</h3><p>新建一个空间，把房源笔记、话术、客户要点都沉淀进来。</p></div>`;
+ state.spaces.forEach((s,si)=>{const inp=document.getElementById("note-"+si);
+   if(inp)inp.addEventListener("keydown",e=>{if(e.key==="Enter")addNote(si);});});
+}
+async function addSpace(){const name=$("#spName").value.trim();if(!name){toast("先填空间名");return;}
+ state.spaces.unshift({name,notes:[]});
+ await bridge("saveFile",{name:"spaces.json",content:JSON.stringify(state.spaces)});
+ renderSpace();toast("空间已建好");}
+async function addNote(si){const inp=document.getElementById("note-"+si),v=inp.value.trim();if(!v)return;
+ state.spaces[si].notes=state.spaces[si].notes||[];state.spaces[si].notes.unshift(v);
+ await bridge("saveFile",{name:"spaces.json",content:JSON.stringify(state.spaces)});
+ drawSpaces("");toast("笔记已保存");}
+function renderData(){
+ const notes=state.spaces.reduce((a,s)=>a+(s.notes||[]).length,0);
+ const stats=[[realSkills().length,"可用技能"],[SKILLS.length-realSkills().length,"待开通技能"],[state.memory.length,"记忆沉淀条数"],[state.spaces.length,"本地空间"],[notes,"知识库笔记"],[state.plans.length,"本地计划"],[state.apps.length,"本地应用"],[(state.hasKey?1:0)+1,"桌面端真接通(音色+DeepSeek)"],[state.hasKey?"已填":"未填","DeepSeek Key"]];
+ $("#page-data").innerHTML=`<div class="wrap wide"><div class="phead"><h2>数据</h2><p>只显示本机真实数据，不编指标。外部数据看板等权限窗口开通后同步。</p></div>
+ <div class="statgrid">${stats.map((s,i)=>`<div class="stat clickable" title="点开去对应页面" onclick="go('${["skills","skills","space","space","space","plan","apps","connect","connect"][i]}')" style="animation-delay:${i*50}ms"><div class="num">${s[0]}</div><p>${s[1]}</p></div>`).join("")}</div>
+ <div class="empty clickable" title="点开看详情" onclick="openDetail('外部数据看板','待开通','奥丁看板、Hive 数据资产在 Desktop Agent 产品内，桌面端暂时拿不到真实成交、房源、客源数据，所以这里只显示本机真实计数，不编指标。','需要：外部开通权限窗口并授权数据接口。开通后这里同步真实看板，点卡片进对应看板。','本机数据分析',&quot;closeDetail();analyzeLocalData()&quot;)" style="margin-top:26px"><div class="big">📊</div><h3>外部数据看板待开通</h3><p>奥丁看板、Hive 数据资产在 Desktop Agent 产品内；外部开通权限窗口后，这里同步真实看板。</p></div></div>`;
+}
+
+async function pcShot(){const r=await bridge("pcScreenshot");const img=$("#pcImg");if(r&&r.imageB64&&img){img.src="data:image/jpeg;base64,"+r.imageB64;img.style.display="block";}else toast("截图失败："+((r&&r.error)||""));}
+async function runPcTask(taskText){
+ const input=$("#pcTask");const task=(taskText||(input?input.value:"")||"").trim();
+ if(!task){toast("先说要操纵电脑做什么");return;}
+ const logEl=$("#pcLog");if(logEl)logEl.textContent="操纵中："+task+"\n截图→理解→动作循环…";
+ toast("Computer Use 操纵中…");
+ const r=await bridge("pcTask",{task});
+ if(logEl)logEl.textContent=(r&&r.log)||((r&&r.error)||"失败");
+ const img=$("#pcImg");if(r&&r.imageB64&&img){img.src="data:image/jpeg;base64,"+r.imageB64;img.style.display="block";}
+ return r;
+}
+async function renderConnect(){
+ await refreshImConnector(); await refreshTeamChat();
+ const el=$("#page-connect");
+ el.innerHTML=`<div class="wrap wide"><div class="phead"><h2>连接</h2><p>标注按真实状态：未接通就是未接通。下方进程检测只说明本机软件在不在运行，不等于已连接。</p></div>
+ <div id="detectBox"><div class="skel" style="height:74px;margin-top:18px"></div></div>
+ <div class="rowHead"><h4>连接器</h4></div>
+ <div class="list">${CONNECTORS.map((c,i)=>`<div class="lrow clickable" title="点开看详情" onclick="connDetail(${i})" style="animation-delay:${i*35}ms">
+   <span class="ic" style="background:var(--peach-softer)">🔌</span>
+   <div style="flex:1"><b>${c[0]}</b> <span style="font-size:11.5px;padding:2px 8px;border-radius:99px;background:${c[2]==="本机可用"?"#E2F0E7":"#F3E9E2"};color:${c[2]==="本机可用"?"#2E7D52":"#B26A3B"}">${c[2]}</span><p>${c[1]}。${c[3]}</p></div>
+   </div>`).join("")}</div>
+ <div class="gcard" style="margin-top:22px"><b>企业通讯智能机器人「用户」</b> <span id="imConnectorBadge" style="font-size:11.5px;padding:2px 8px;border-radius:99px;background:${state.imConnector.state==="已接通"?"#E2F0E7":"#F3E9E2"};color:${state.imConnector.state==="已接通"?"#2E7D52":"#B26A3B"}">${esc(state.imConnector.state)}</span>
+  <p id="imConnectorDetail">${esc(state.imConnector.detail||"官方长连接只收消息出草稿，绝不自动回复；用户确认后手动复制发送。")}</p>
+  <div id="imConnectorInbox">${imConnectorInboxHtml()}</div>
+  <details style="margin-top:10px"><summary style="cursor:pointer;color:#999;font-size:13px">机器人凭证（Bot ID / Secret，加密存 E 盘）</summary>
+  <div style="display:flex;gap:9px;margin-top:10px;flex-wrap:wrap">
+   <input class="field" id="wcBotId" placeholder="Bot ID" style="flex:1;min-width:200px">
+   <input class="field" id="wcSecret" type="password" placeholder="Secret" style="flex:1;min-width:200px">
+   <button class="btn" onclick="saveImConnectorCreds()">保存并连接</button></div></details></div>
+   <div class="gcard" style="margin-top:22px"><b>团队通讯「用户团队」· 文案-DeepSeek</b> <span id="teamChatBadge" style="font-size:11.5px;padding:2px 8px;border-radius:99px;background:${state.teamChat.state==="已接通"?"#E2F0E7":"#F3E9E2"};color:${state.teamChat.state==="已接通"?"#2E7D52":"#B26A3B"}">${esc(state.teamChat.state)}</span>
+  <p id="teamChatDetail">${esc(state.teamChat.detail||"本地中继桥接状态检测中…")}</p>
+  <div id="teamChatInbox">${teamChatInboxHtml()}</div>
+  <div style="display:flex;gap:9px;margin-top:12px;flex-wrap:wrap"><button class="btn" onclick="sendTeamChatTest()">发测试到我的团队通讯群</button><button class="btn ghost" onclick="renderConnect()">重新检测</button></div></div>
+ <div class="lrow" style="margin-top:14px"><span class="ic" style="background:#E2F0E7">🖱️</span><div style="flex:1"><b>电脑操纵 Computer Use</b> <span style="font-size:11.5px;padding:2px 8px;border-radius:99px;background:#E2F0E7;color:#2E7D52">已装好</span><p>这是技能，去技能页召唤派活（触发词：操纵电脑 / 打开应用 / 帮我点）。</p></div><button class="tbtn" onclick="useSkill(PC_SKILL)">去召唤</button></div>
+ <div class="gcard" style="margin-top:22px"><b>DeepSeek 模型</b> <span style="font-size:11.5px;padding:2px 8px;border-radius:99px;background:${state.hasKey?"#E2F0E7":"#F3E9E2"};color:${state.hasKey?"#2E7D52":"#B26A3B"}">${state.hasKey?"已接通":"未接通"}</span>
+  <p>${state.hasKey?"已接通：Key 已加密存本机，真实调用已测通。":"未接通：需要 DeepSeek API Key。填 Key 后真实调用模型；不填只用本地话术规则。Key 加密存 E 盘，不进代码日志。"}</p>
+  <div style="display:flex;gap:9px;margin-top:13px;flex-wrap:wrap">
+   <input class="field" id="dsKey" type="password" placeholder="粘贴 DeepSeek API Key" style="flex:1;min-width:240px">
+   <button class="btn ghost" onclick="pasteKey()">粘贴</button><button class="btn" onclick="saveKey()">保存 Key</button></div></div>
+ <div class="gcard" style="margin-top:22px"><b>本机接口/Key 状态（非公司原生接口）</b> <span style="font-size:11.5px;padding:2px 8px;border-radius:99px;background:#FFF2CC;color:#BF8F00">待官方接口</span>
+  <p>Desktop Agent/外部 LLM 官方原生接口未接通（不使用离屏网页、不抓包、不借号）；EXTERNAL-CLI 走官方 CLI，数据 EXTERNAL_BLOCKED 如实返回；外部服务走 MCP；DeepSeek 自有 Key 不是外部模型。这里只显示本机状态，不冒充接口打通。</p>
+  <div style="display:flex;gap:9px;margin-top:12px;flex-wrap:wrap">
+   <button class="btn" onclick="companyStatusTest()">检查本机状态</button>
+   <button class="btn ghost" onclick="buildingTest()">building MCP</button>
+   <button class="btn ghost" onclick="keAoeTest()">EXTERNAL-CLI 查房源</button>
+   <button class="btn ghost" onclick="portalModelTest()">外部模型接口测试（应阻塞）</button>
+  </div>
+  <pre id="companyOut" style="white-space:pre-wrap;margin-top:12px;font-size:13px;line-height:1.6;color:var(--ink)"></pre></div>
+ <div class="gcard clickable" title="点开看详情" onclick="openDetail('Desktop Agent 外部模型通道','待官方开通','Desktop Agent 外部模型官方接口未提供；离屏 WebView2 驱动已从外部模型链路移除，不能用“不弹窗”冒充 Agent 内原生调用。','需要：Desktop Agent/外部 LLM 官方接口与本人扫码授权。当前不要以网页驱动结果作为接口打通证明。','知道了','closeDetail()')" style="margin-top:14px"><b>Desktop Agent 外部模型通道</b> <span style="font-size:11.5px;padding:2px 8px;border-radius:99px;background:#FFF2CC;color:#BF8F00">待官方开通</span><p>当前原生接口未接通，不使用离屏网页冒充。原生企业通讯/微信/SSO 设备码登录尚未提供，故标记为阻塞；Desktop Agent 网页扫码不再作为外部模型/专家入口。</p><button class="btn" onclick="event.stopPropagation();nativeLoginStart('imConnector')">原生扫码登录（待官方）</button></div>
+ </div>`;
+ const d=await bridge("detect"); state.detect=d||{};
+ const rows=[["企业通讯（本机进程）",d.imConnector],["微信（本机进程）",d.wechat],["Link（本机进程）",d.link],["Obsidian 知识库（本机进程）",d.obsidian]];
+ const box=$("#detectBox"); if(box)box.innerHTML=`<div class="list">${rows.map((r,i)=>`<div class="lrow" style="animation-delay:${i*45}ms">
+   <span class="dot ${r[1]?"on":"off"}"></span><div><b>${r[0]}</b><p>${r[1]?"本机运行中（未与桌面端连接）":"本机未运行"}</p></div>
+   <button class="tbtn" style="margin-left:auto" onclick="renderConnect()">重新检测</button></div>`).join("")}</div>`;
+}
+function toggleConn(name,el){state.connOn[name]=!state.connOn[name];el.classList.toggle("on",state.connOn[name]);
+ toast(name+"：本地开关"+(state.connOn[name]?"开":"关")+"，未接通的连接器开关不产生连接");}
+async function pasteKey(){try{const t=await navigator.clipboard.readText();if(t)$("#dsKey").value=t.trim();}catch(e){toast("粘贴失败，手动 Ctrl+V");}}
+async function saveKey(){const k=$("#dsKey").value.trim();if(!k){toast("先粘贴 Key");return;}
+ const r=await bridge("saveDeepSeekKey",{key:k});
+ if(r&&r.ok){state.hasKey=true;toast("Key 已加密保存，测试中…");await renderConnect();testDs();}else toast("保存失败："+((r&&r.error)||""));}
+function renderPlan(){
+ const el=$("#page-plan");
+ el.innerHTML=`<div class="wrap wide"><div class="phead"><h2>计划</h2><p>本地定时任务，到点桌面提醒，存 E 盘 plans.json。</p></div>
+ <div style="margin-top:18px;display:flex;gap:10px;flex-wrap:wrap">
+  <input class="field" id="planName" placeholder="计划名" style="flex:1;min-width:200px">
+  <input class="field" id="planTime" type="time" value="09:00" style="width:140px">
+  <button class="btn" onclick="addPlan()">新建计划</button></div>
+ <div class="list" id="planList"></div></div>`;
+ drawPlans();
+}
+function drawPlans(){
+ const box=$("#planList"); if(!box)return;
+ box.innerHTML=state.plans.length?state.plans.map((p,i)=>`<div class="lrow" style="animation-delay:${i*45}ms">
+   <span class="ic" style="background:#E2F0E7">🗓️</span>
+   <div><b>${esc(p.name)}</b><p>每天 ${esc(p.time)} 提醒</p></div>
+   <button class="tgl ${p.on!==false?"on":""}" onclick="togglePlan(${i},this)"></button>
+   <button class="tbtn" onclick="delPlan(${i})">删除</button></div>`).join("")
+  :`<div class="empty"><div class="big">🗓️</div><h3>还没有计划</h3><p>建一个「每日客户跟进」或「房源巡检」，到点我提醒你。</p></div>`;
+}
+async function persistPlans(){await bridge("saveFile",{name:"plans.json",content:JSON.stringify(state.plans)});}
+async function addPlan(){const name=$("#planName").value.trim(),time=$("#planTime").value;
+ if(!name){toast("先填计划名");return;}
+ state.plans.unshift({name,time,on:true});await persistPlans();drawPlans();toast("计划已建好，每天 "+time+" 提醒");}
+async function togglePlan(i,el){state.plans[i].on=state.plans[i].on===false?true:false;
+ el.classList.toggle("on",state.plans[i].on);await persistPlans();}
+async function delPlan(i){state.plans.splice(i,1);await persistPlans();drawPlans();}
+setInterval(()=>{const now=new Date(),hh=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+ state.plans.forEach(p=>{if(p.on!==false&&p.time===hh&&p._fired!==hh){p._fired=hh;toast("🗓️ 计划提醒："+p.name);}});},20000);
+/* ---------- popovers ---------- */
+function closePops(){$$(".pop").forEach(p=>p.classList.remove("open"));}
+document.addEventListener("pointerdown",e=>{
+ if(!e.target.closest(".pop")&&!e.target.closest("[onclick*='togglePop']")&&!e.target.closest("#me"))closePops();
+ if(!e.target.closest("#quickPanel")&&!e.target.closest("#capsule")&&!e.target.closest("#xiaoMO"))
+   $("#quickPanel").classList.remove("open");
+});
+function placePop(pop,anchor){
+ const r=anchor.getBoundingClientRect();
+ pop.style.left=Math.max(12,Math.min(innerWidth-pop.offsetWidth-14,r.left))+"px";
+ pop.style.top=Math.max(12,r.top-pop.offsetHeight-12)+"px";
+ if(r.top-pop.offsetHeight<12)pop.style.top=(r.bottom+12)+"px";
+}
+function togglePop(id,anchor){
+ const pop=document.getElementById(id),was=pop.classList.contains("open");
+ closePops(); if(was)return;
+ if(id==="modelPop")pop.innerHTML=`<h5>选择模型 · 外部模型接口待官方开通</h5>`+[["本地模型","本地免费"],["Deepseek-V4.1-Flash","自有Key · deepseek-flash"],["DeepSeek-v4-Pro","自有Key · deepseek-v4-pro"]].map(m=>`<button class="popitem" onclick="pickModel('${m[0]}')">${state.model===m[0]?'<span class="chk">✓</span>':"<span style='width:14px'></span>"}${m[0].replace("External·","")}<small>${m[1]}</small></button>`).join("")+``;
+ if(id==="plusPop")pop.innerHTML=`<h5>添加</h5>
+   <button class="popitem" onclick="pickFile()">🖼️ 图片 / 文件<small>本地选择</small></button>
+   <button class="popitem" onclick="closePops();openSkillPicker()">⚡ 技能<small>${realSkills().length} 个可用</small></button>
+   <button class="popitem" onclick="closePops();openConnPicker()">🔌 连接器<small>真实状态</small></button>
+`;
+ if(id==="mePop")pop.innerHTML=`<h5>用户 · 桌面 Agent</h5>
+   <button class="popitem" onclick="closePops();go('data')">📊 本机数据</button>
+   <button class="popitem" onclick="closePops();go('connect')">🔌 连接与模型 Key</button>
+   <button class="popitem" onclick="toggleTheme()">🎨 主题 · <span id="themeName">${document.body.classList.contains('dark')?'深色':'温暖'}</span><small>点一下切换</small></button>
+   <button class="popitem" onclick="closePops();openDetail('外部权限窗口','待开通','外部模型、真实房源客源数据、内部连接器都在 Desktop Agent 产品内部，桌面端等外部开通权限窗口。','需要：外部开通并授权。开通后技能页待开通技能、连接页连接器、模型列表里的外部模型会逐个点亮，点进去直接用。','去连接页看状态',&quot;closeDetail();go('connect')&quot;)">🏢 外部权限窗口 · 待开通</button>`;
+ pop.classList.add("open"); placePop(pop,anchor);
+}
+function pickModel(m){state.model=m;const el=$("#modelName");if(el)el.textContent=m;closePops();toast("模型已切换："+m);}
+async function pickFile(){closePops();const r=await bridge("pickFile");
+ if(r&&r.name){fillInput("帮我看看这个文件："+r.name);toast("已选文件："+r.name);}}
+function openSkillPicker(){
+ const pop=$("#skillPop");closePops();
+ pop.innerHTML=`<h5>技能选择器 · 带触发词</h5>
+  <div class="search" style="margin:4px 4px 8px;padding:9px 14px">🔍<input id="spQ" placeholder="搜索技能"></div>
+  <div id="spList"></div>`;
+ pop.classList.add("open");
+ pop.style.left="50%";pop.style.top="16%";pop.style.transform="translateX(-50%)";
+ const draw=q=>{$("#spList").innerHTML=realSkills().filter(n=>{const m=SKILL_META[n]||{};return !q||n.includes(q)||(m.desc||"").includes(q);}).slice(0,30).map(n=>{const m=SKILL_META[n]||{};return `<button class="popitem" onclick="closePops();useSkill('${n.replace(/'/g,"\\'")}')"><span>⚡ <b>${esc(n)}</b><br><small style="margin:0">${esc((m.desc||"").slice(0,60))}</small></span></button>`;}).join("");};
+ draw("");$("#spQ").addEventListener("input",e=>draw(e.target.value.trim()));$("#spQ").focus();
+}
+function openConnPicker(){
+ const pop=$("#connPop");closePops();
+ pop.innerHTML=`<h5>连接器 · 真实状态</h5>`+CONNECTORS.map(c=>
+  `<button class="popitem" onclick="closePops();connDetail(${CONNECTORS.indexOf(c)})"><span>🔌 <b>${c[0]}</b><br><small style="margin:0">${c[2]} · 点开看详情</small></span></button>`).join("");
+ pop.classList.add("open");pop.style.left="50%";pop.style.top="14%";pop.style.transform="translateX(-50%)";
+}
+/* ---------- capsule + orb ---------- */
+const CAP=[["home","助手","M12 3l2.2 5.8L20 11l-5.8 2.2L12 19l-2.2-5.8L4 11l5.8-2.2z"],["skills","技能","M13 2L4.5 13.5H11L9.5 22 19 10h-6.5z"],["space","空间","M12 3l9 5-9 5-9-5zM3 13l9 5 9-5"],["discover","发现","M12 21s-7-4.6-9.5-9A5.5 5.5 0 0 1 12 6a5.5 5.5 0 0 1 9.5 6C19 16.4 12 21 12 21z"],["plan","计划","M5 5h14v15H5zM5 10h14M9 3v4M15 3v4"]];
+function buildCapsule(){
+ $("#capsule").innerHTML=`<button id="orb" title="AI 助手快捷面板" onclick="toggleQuick()"></button>`+
+  CAP.map(c=>`<button class="capitem${c[0]===curPage?" on":""}" data-page="${c[0]}" onclick="go('${c[0]}')">
+   <svg viewBox="0 0 24 24" fill="none" stroke="currentColor" stroke-width="1.7" stroke-linecap="round" stroke-linejoin="round"><path d="${c[2]}"/></svg>${c[1]}</button>`).join("");
+ $("#quickPanel").innerHTML=`<h4>小MO 快捷面板</h4><p>桌面增量层，不打扰主界面。草稿只出不发，你确认后本人发送。</p>
+  <div class="qgrid">
+   <button onclick="toggleQuick();go('home');fillInput('客户问这套房还在吗、多少钱，帮我起草回复')">✍️ 起草回复<small>首句 + 追问</small></button>
+   <button onclick="toggleQuick();openSkillPicker()">⚡ 召唤技能</button>
+   <button onclick="toggleQuick();go('connect')">🔌 连接状态</button>
+   <button onclick="toggleQuick();go('plan')">🗓️ 今日计划</button>
+  </div>`;
+}
+function toggleQuick(){$("#quickPanel").classList.toggle("open");}
+/* ================= v0.8 DeepSeek 做实 ================= */
+const EXPERTS=[
+ ["房产谈判顾问","谈判僵局、业主心气、客户压价时帮你拆局","你是资深房产谈判顾问，帮房产经纪人用户拆谈判局：先判断双方真实诉求和底线，再给可直接说的话术和下一步动作。实在不报虚价，不承诺成交。"],
+ ["税费贷款顾问","首付月供、税费、公积金政策算清楚","你是房产税费贷款顾问。帮用户算首付、月供、税费并解释政策口径；数字给计算过程，不确定的政策明确说需核实，不编造。"],
+ ["新房分析师","本地板块新房对比、户型得房率解读","你是新房分析师，帮用户做项目对比、户型和得房率解读、选房要点。只用用户给的信息，不编价格和学区承诺。"],
+ ["业主维护顾问","降价沟通、带看反馈、业主情绪安抚","你是业主维护顾问，帮用户写给业主的反馈和降价沟通话术：先共情、摆数据、给选择，不刺激业主。"],
+ ["短视频编导","选题、脚本、封面文案、口播节奏","你是短视频编导，帮用户做房产短视频选题、30-60秒脚本、封面大字和口播稿，口语化、有钩子、不夸大。"],
+ ["客户跟进教练","沉默客户激活、复聊节奏、需求挖掘","你是客户跟进教练，帮用户设计复聊由头和追问节奏，目标挖需求、约带看、留电话，不显得催。"]];
+const SKILL_PROMPTS={
+ "复聊话术":"按复聊话术技能：结合客户上次咨询，给3条不同由头的复聊消息，短、自然、不催，结尾留选择题。",
+ "Link首句回复":"按Link首句技能：给23秒内可发的第一句，表明身份、正在核实、结尾挖需求二选一。",
+ "价格核实":"按价格核实技能：列核实清单和给客户/业主的话术，实在不报虚价，先核实再报价。",
+ "约带看":"按约带看技能：给约看话术，两个时间选项、提前约业主、不让客户白跑。",
+ "留电话话术":"按留电话技能：合规留资话术，给客户打电话的理由，不强迫。",
+ "房源描述生成":"按房源描述技能：结论先行、真实卖点、一个实在短板、结尾互动，不编数据。",
+ "朋友圈文案":"按朋友圈文案技能：第一句抓眼、口语化、带看/成交/干货角度，3条可选。",
+ "短视频脚本":"按短视频脚本技能：3秒钩子、30-60秒口播、画面提示、结尾选择题。",
+ "税费计算":"按税费计算技能：列公式和结果，不确定项标注需核实。",
+ "贷款计算":"按贷款计算技能：算首付月供总利息，给对比方案。",
+ "知识库问答":"按知识库问答技能：只依据给出的资料回答，标注来源，没有就说没有。",
+ "文档总结":"按文档总结技能：结论、要点、待办三段式。"};
+function dsModelFor(){
+ if(state.model==="DeepSeek-v4-Pro")return "deepseek-v4-pro";
+ if(state.model==="Deepseek-V4.1-Flash")return "deepseek-flash";
+ return state.dsModel||"deepseek-flash";
+}
+function memText(){return state.memory.slice(0,8).map(m=>typeof m==="string"?m:(m.text||"")).filter(Boolean).join("\n");}
+function sysBase(extra){
+ return "你是房产经纪人用户的桌面Agent助手，服务本地板块。实在不报虚价，先核实再回复，经纪人只负责带看。只起草不代发。\n本地记忆：\n"+(memText()||"（暂无）")+(extra?"\n"+extra:"");
+}
+function curSession(create,title){
+ let s=state.sessions.find(x=>x.id===state.curSess);
+ if(!s&&create){s={id:"s"+Date.now(),title:(title||"新会话").slice(0,24),at:new Date().toISOString(),messages:[]};
+  state.sessions.unshift(s);state.curSess=s.id;}
+ return s;
+}
+async function persistSessions(){await bridge("saveFile",{name:"sessions.json",content:JSON.stringify(state.sessions.slice(0,60))});}
+function enterChat(){const pg=$("#page-home");if(pg)pg.classList.add("chatmode");}
+function exitChat(){const pg=$("#page-home");if(pg)pg.classList.remove("chatmode");}
+function scrollChatBottom(){const c=$("#chat");if(c)requestAnimationFrame(()=>c.scrollTo({top:c.scrollHeight,behavior:"smooth"}));}
+function addMsg(role,text,tag){
+ const chat=$("#chat"); if(!chat)return null;
+ const d=document.createElement("div");d.className="msg "+(role==="me"?"me":"ai");
+ d.innerHTML=(tag?`<span class="tag">${esc(tag)}</span>`:"")+"<div class='mbody'></div>";
+ d.querySelector(".mbody").textContent=text||"";
+ enterChat(); chat.appendChild(d); scrollChatBottom();
+ return d;
+}
+function msgActions(d,text){
+ d.dataset.text=text;
+ d.insertAdjacentHTML("beforeend",`<div class="acts">
+  <button onclick="navigator.clipboard&&navigator.clipboard.writeText(this.closest('.msg').dataset.text);toast('已复制，你确认后本人发送')">复制</button>
+  <button onclick="saveMemory(this)">沉淀为话术</button>
+  <button onclick="ttsMsg(this)">🔊 用户音色配音</button></div>`);
+}
+async function askAI(opts){
+ /* opts: system,user,tag,fallback,session(bool),history(bool) */
+ if(curPage!=="home")go("home");
+ await new Promise(r=>setTimeout(r,60));
+ if(!$("#chat"))renderHome();
+ const sess=opts.session===false?null:curSession(true,opts.user);
+ if(opts.showUser!==false)addMsg("me",opts.user);
+ if(sess){sess.messages.push({role:"user",content:opts.user});}
+ const ai=addMsg("ai","",opts.tag||(state.model==="千问9B本地"?"千问9B本地":state.model.startsWith("External·")?state.model.replace("External·","")+" · 公司":"DeepSeek"));
+ const body=ai.querySelector(".mbody");
+ body.innerHTML='<span class="thinking"><i></i><i></i><i></i></span>';
+ let text="",err=null;
+ if(state.model.startsWith("External·")){
+  const cm=state.model.replace("External·","");
+  body.textContent=cm+" 思考中…（外部模型接口待官方开通）";
+  const r=await bridge("nativeCompanyChat",{prompt:opts.user,model:cm});
+  if(r&&r.text)text=r.text; else err=(r&&r.error)||"Desktop Agent外部模型调用失败";
+ }else if(state.model==="千问9B本地"){
+  const msgs=[{role:"system",content:opts.system||sysBase()}];
+  if(opts.history&&sess)sess.messages.slice(-7,-1).forEach(m=>msgs.push({role:m.role,content:m.content}));
+  msgs.push({role:"user",content:opts.user});
+  body.textContent="千问9B本地思考中…（首次要加载模型，约半分钟）";
+  let streamed="";
+  const r=await bridge("localQwenChat",{messages:msgs},chunk=>{streamed+=chunk;body.textContent=streamed;scrollChatBottom();});
+  if(r&&r.text)text=r.text; else err=(r&&r.error)||"本地调用失败";
+ }else if(state.hasKey){
+  const msgs=[{role:"system",content:opts.system||sysBase()}];
+  if(opts.history&&sess)sess.messages.slice(-13,-1).forEach(m=>msgs.push({role:m.role,content:m.content}));
+  msgs.push({role:"user",content:opts.user});
+  /* Hermes 底座：对话直接跑在 Hermes Agent 上（记忆/技能/进化全套），失败才回退 DeepSeek 直连 */
+  const hr=await bridge("hermesChat",{prompt:msgs.map(m=>m.content).join("\n\n")});
+  if(hr&&hr.text){text=hr.text;}
+  else{
+  let streamed="";
+  const r=await bridge("deepseekChat",{model:dsModelFor(),messages:msgs},chunk=>{
+    streamed+=chunk; body.textContent=streamed;
+    scrollChatBottom();
+  });
+  if(r&&r.text)text=r.text; else err=(hr&&hr.error)||(r&&r.error)||"调用失败";
+  }
+ }else err="还没填 DeepSeek Key";
+ if(!text){
+  if(opts.fallback)text=opts.fallback()+"\n\n（"+err+"，这是本地规则结果；在连接页填 Key 后真实调用 DeepSeek）";
+  else text="⚠️ "+err+"。\n这个功能需要 DeepSeek 真实生成，不编假结果。去「连接」页填 Key 后再试，Key 加密存本机 E 盘。";
+ }
+ body.textContent=text;
+ msgActions(ai,text);
+ if(sess){sess.messages.push({role:"assistant",content:text});sess.at=new Date().toISOString();
+  if(sess.title==="新会话")sess.title=opts.user.slice(0,24);
+  persistSessions();renderSessions();}
+ return text;
+}
+/* ---- send: chat / draft / skill / expert / tool / app-build / file ---- */
+async function sendDraft(){
+ const ta=$("#input"),q=ta.value.trim();
+ if(!q&&!state.attach.length){toast("先输入内容");ta.focus();return;}
+ ta.value="";ta.style.height="auto";
+ const attachText=state.attach.map(a=>"\n\n【文件："+a.name+(a.truncated?"（已截断到6万字）":"")+"】\n"+a.content).join("");
+ const user=q+attachText;
+ state.attach=[];drawAttach();
+ if(state.skill!==PC_SKILL&&state.mode===1){await buildAppFlow(q);return;}
+ if(state.skill===PC_SKILL||/操纵电脑|computer use|打开应用|帮我点|打开记事本|打开计算器|打开画图/i.test(q)){
+   addMsg("me",q);const ai=addMsg("ai","操纵中…截图→理解→动作循环","Computer Use");
+   const r=await bridge("pcTask",{task:q.replace(/^操纵电脑[:：]?/i,"").replace(/^帮我点[:：]?/,"点")});
+   ai.querySelector(".mbody").textContent=((r&&r.result)||((r&&r.error)||"失败"))+"\n\n"+((r&&r.log)||"");
+   scrollChatBottom();return;
+ }
+ if(state.skill){
+  const sk=state.skill;
+  await askAI({tag:"技能 · "+sk,history:true,
+   system:sysBase(((SKILL_META[sk]||{}).prompt?("按下面本地技能原文流程执行。需要真实数据/工具查询时，明确说清要查什么、缺什么，不编造数据；能起草的先起草。\n\n"+SKILL_META[sk].prompt.slice(0,9000)):(SKILL_PROMPTS[sk]||("按「"+sk+"」技能处理：给可直接用的结果，结构清楚，不编数据。")))),
+   user:"@"+sk+" "+user,
+   fallback:()=>draftRules(q)});
+  return;
+ }
+ if(state.expert){
+  const ex=EXPERTS.find(e=>e[0]===state.expert);
+  await askAI({tag:"本地专家 · "+state.expert,history:true,
+   system:sysBase(ex?ex[2]:""),user,
+   fallback:()=>draftRules(q)});
+  return;
+ }
+ if(state.tool){
+  const t=state.tool;state.tool=null;drawBanner();
+  await askAI({tag:"文案 · "+t,history:false,
+   system:sysBase(TOOL_PROMPTS[t]||""),user,
+   fallback:()=>draftRules(q)});
+  return;
+ }
+ const isDraft=/客户|咨询|这套|房还在|多少钱|首付|带看|看房|业主|复聊/.test(q);
+ await askAI({tag:isDraft?(state.fast?"草稿 · 极速 · 未发送":"草稿 · 未发送"):"对话",history:true,
+  system:sysBase(isDraft?("客户咨询起草："+(state.fast?"只给一句快速首句，表明身份、正在核实在售和报价，结尾二选一挖需求。":"先首句，再给4条后续追问，目标挖需求、约带看、留电话。")):(state.fast?"极速模式：直接给结论，控制在3句以内，不展开。":"深度模式：把问题拆开讲透，给依据、风险和下一步，结构清楚。")),
+  user,fallback:()=>draftRules(q)});
+}
+const TOOL_PROMPTS={
+ "朋友圈文案":"写3条朋友圈文案，第一句抓眼、口语化、不夸大，带话题标签。",
+ "房源描述":"写房源描述：结论先行、真实卖点、一个实在短板、结尾互动，不编价格学区。",
+ "短视频脚本":"写30-60秒短视频脚本：3秒钩子、口播稿、画面提示、封面大字、结尾选择题。"};
+function useTool(t){state.tool=t;state.skill=null;state.expert=null;go("home");drawBanner();
+ fillInput(t==="朋友圈文案"?"主题：今天带看保利上林苑，业主实在价":t==="房源描述"?"小区户型面积价格朝向：":"选题：挂了3个月没人看，问题不在市场");}
+function useSkill(name){const av=skillAvail(name);if(av){skillDetail(name);return;}state.skill=name;state.expert=null;state.tool=null;if(name===PC_SKILL)state.mode=0;go("home");drawBanner();
+ const ta=$("#input");if(ta){ta.placeholder=name===PC_SKILL?"派活：如 打开记事本输入你好 / 打开计算器算133万首付三成":"和Portal一起工作，使用@唤起更多可能";if(name===PC_SKILL&&!ta.value.trim())ta.value="操纵电脑：";ta.focus();$("#composer").classList.add("open");}}
+function useExpert(name){state.expert=name;state.skill=null;state.tool=null;go("home");drawBanner();
+ const ta=$("#input");if(ta){ta.placeholder="和Portal一起工作，使用@唤起更多可能";ta.focus();$("#composer").classList.add("open");}}
+function clearActive(){state.skill=null;state.expert=null;state.tool=null;drawBanner();}
+function drawBanner(){
+ const b=$("#activeBanner");if(!b)return;
+ const label=state.skill?"⚡ 技能执行中："+state.skill:state.expert?"🧑‍💼 本地专家："+state.expert:state.tool?"✍️ 文案工具："+state.tool:"";
+ b.className="banner"+(label?" show":"");
+ b.innerHTML=label?esc(label)+'<button onclick="clearActive()">退出</button>':"";
+}
+/* home extras injection */
+const _renderHome=renderHome;
+renderHome=function(){
+ _renderHome();
+ const comp=$("#composer");
+ if(comp&&!$("#activeBanner")){
+  comp.insertAdjacentHTML("beforebegin",'<div class="banner" id="activeBanner"></div><div class="attach" id="attachBox"></div>');
+  const chat=$("#chat");
+  chat.insertAdjacentHTML("afterend",`<div class="rowHead"><h4>文案工具</h4></div>
+   ${dragRow(["朋友圈文案","房源描述","短视频脚本"].map(t=>`<button class="chip" onclick="useTool('${t}')">✍️ ${t}</button>`).join("")+
+    EXPERTS.map(e=>`<button class="chip" onclick="useExpert('${e[0]}')">🧑‍💼 ${e[0]}</button>`).join(""))}`);
+  initDrags($("#page-home"));
+ }
+ drawBanner();drawAttach();
+ const sess=state.sessions.find(x=>x.id===state.curSess);
+ const chat=$("#chat");
+ if(sess&&sess.messages.length){enterChat();
+  if(chat&&!chat.children.length){
+   sess.messages.forEach(m=>{const d=addMsg(m.role==="user"?"me":"ai",m.content,m.role==="assistant"?"历史":"");if(m.role==="assistant")msgActions(d,m.content);});
+  }
+  scrollChatBottom();
+ }else exitChat();
+};
+function drawAttach(){
+ const box=$("#attachBox");if(!box)return;
+ box.className="attach"+(state.attach.length?" show":"");
+ box.innerHTML=state.attach.map((a,i)=>`<span class="af">📎 ${esc(a.name)}${a.truncated?"（截断）":""}
+  <button onclick="fileAct(${i},'总结')">总结</button><button onclick="fileAct(${i},'提取要点')">提取</button>
+  <button onclick="fileCompare(${i})">对比另一文件</button>
+  <button onclick="state.attach.splice(${i},1);drawAttach()">✕</button></span>`).join("");
+}
+async function pickFile(){
+ closePops();
+ const r=await bridge("pickFile");
+ if(r&&r.error){toast(r.error);return;}
+ if(r&&r.name){state.attach.push({name:r.name,content:r.content||"",truncated:!!r.truncated});
+  go("home");drawAttach();toast("已添加文件："+r.name+(r.truncated?"（大文件已截断）":""));}
+}
+async function fileAct(i,kind){
+ const a=state.attach[i];if(!a)return;
+ await askAI({tag:"文件"+kind,history:false,
+  system:sysBase("处理用户文件，只依据文件内容，不编造。"),
+  user:"请"+kind+"这个文件《"+a.name+"》"+(a.truncated?"（内容已截断）":"")+"：\n\n"+a.content});
+}
+async function fileCompare(i){
+ const a=state.attach[i];if(!a)return;
+ toast("再选第二个文件对比");
+ const r=await bridge("pickFile");
+ if(!r||!r.name)return;
+ if(r.error){toast(r.error);return;}
+ await askAI({tag:"文件对比",history:false,
+  system:sysBase("对比两个文件：相同、不同、各自要点，表格呈现。"),
+  user:"对比《"+a.name+"》和《"+r.name+"》：\n\n【文件一】\n"+a.content+"\n\n【文件二】\n"+(r.content||"")});
+}
+/* experts: local roles */
+function renderExperts(){
+ $("#page-experts").innerHTML=`<div class="wrap wide"><div class="phead"><h2>专家</h2>
+ <p>本地专家角色（DeepSeek 驱动，标注清楚不是公司专家）；公司专家等权限窗口开通后同步。</p></div>
+ <div class="grid">${EXPERTS.map((e,i)=>`<div class="gcard" style="animation-delay:${i*45}ms">
+  <b>🧑‍💼 ${e[0]}</b><p>${e[1]}</p>
+  <button class="use" onclick="useExpert('${e[0]}')">召唤对话</button></div>`).join("")}</div></div>`;
+}
+/* space QA */
+const _renderSpace=renderSpace;
+renderSpace=function(){
+ _renderSpace();
+ const el=$("#page-space .wrap");
+ if(el&&!$("#kbBox")){
+  el.insertAdjacentHTML("beforeend",`<div class="gcard" id="kbBox" style="margin-top:22px">
+   <b>🔎 知识库问答</b><p>先本地检索你的空间笔记 + F 盘知识库（只取相关片段，不整盘上传，跳过客户隐私目录），再让 DeepSeek 依据片段回答并标注来源。</p>
+   <div style="display:flex;gap:9px;margin-top:13px;flex-wrap:wrap">
+    <input class="field" id="kbQ" placeholder="问题" style="flex:1;min-width:240px">
+    <button class="btn" onclick="kbAsk()">问知识库</button></div></div>`);
+  $("#kbQ").addEventListener("keydown",e=>{if(e.key==="Enter")kbAsk();});
+ }
+};
+async function kbAsk(){
+ const q=$("#kbQ").value.trim();if(!q){toast("先输入问题");return;}
+ toast("本地检索中…");
+ const local=[];
+ state.spaces.forEach(s=>(s.notes||[]).forEach(n=>{if(n.includes(q)||q.split(/\s+/).some(t=>t.length>1&&n.includes(t)))local.push({title:s.name,snippet:n});}));
+ const r=await bridge("kbSearch",{query:q});
+ const hits=[...local.slice(0,4),...((r&&r.hits)||[])];
+ if(!hits.length){await askAI({tag:"知识库问答",history:false,system:sysBase(),user:q,
+   fallback:()=>"本地空间和 F 盘知识库都没检索到相关片段，换个关键词试试。"});return;}
+ const src=hits.map((h,i)=>"【来源"+(i+1)+"："+h.title+"】"+h.snippet).join("\n");
+ await askAI({tag:"知识库问答",history:false,
+  system:sysBase("只依据下面资料片段回答，标注来源编号；资料没有的明确说没有，不编造。"),
+  user:"问题："+q+"\n\n资料片段：\n"+src,
+  fallback:()=>"检索到相关片段（没填 Key，先把原文给你）：\n\n"+src});
+}
+/* apps: build html */
+async function buildAppFlow(desc){
+ if(!desc){toast("描述一下要做什么小工具");return;}
+ const text=await askAI({tag:"应用构建",history:false,session:false,
+  system:"你是前端工程师。只输出一个完整单文件 HTML（内联CSS/JS），温暖配色#F6F6F3底、蜜桃橙#EDA476，中文界面，功能真可用，不要解释文字，不要markdown代码块标记。",
+  user:"做一个小工具："+desc});
+ if(!state.hasKey)return;
+ let html=text.trim().replace(/^```html?/i,"").replace(/```$/,"").trim();
+ if(!/<html/i.test(html)){toast("生成结果不是完整 HTML，没保存");return;}
+ const name=desc.slice(0,16);
+ const r=await bridge("saveAppHtml",{name,content:html});
+ state.apps.unshift({name,prompt:desc,htmlPath:r&&r.path,html});
+ await bridge("saveFile",{name:"apps.json",content:JSON.stringify(state.apps)});
+ toast("应用已生成并保存到 E 盘应用库");
+ previewApp(state.apps[0]);
+}
+function previewApp(a){
+ go("apps");
+ setTimeout(()=>{
+  const el=$("#page-apps .wrap");if(!el)return;
+  let pv=$("#appPreview");
+  if(!pv){el.insertAdjacentHTML("beforeend",'<div id="appPreview"></div>');pv=$("#appPreview");}
+  pv.innerHTML=`<div class="rowHead"><h4>预览 · ${esc(a.name)}</h4>
+   ${a.htmlPath?`<button class="more" onclick="bridge('openPath',{path:'${esc(a.htmlPath).replace(/\\/g,"\\\\")}'})">在浏览器打开</button>`:""}</div>
+   <iframe class="preview" sandbox="allow-scripts"></iframe>`;
+  pv.querySelector("iframe").srcdoc=a.html||"";
+  pv.scrollIntoView({behavior:"smooth"});
+ },80);
+}
+const _renderApps=renderApps;
+renderApps=function(){
+ _renderApps();
+ const el=$("#page-apps .wrap");
+ if(el&&!$("#buildBox")){
+  el.insertAdjacentHTML("afterbegin",`<div class="gcard" id="buildBox" style="margin-bottom:18px">
+   <b>🛠️ 应用构建（DeepSeek 生成单文件 HTML）</b>
+   <p>描述需求，生成真能用的小工具，本地预览并保存到 E 盘应用库。没填 Key 不编假应用。</p>
+   <div style="display:flex;gap:9px;margin-top:13px;flex-wrap:wrap">
+    <input class="field" id="buildDesc" placeholder="需求" style="flex:1;min-width:260px">
+    <button class="btn" onclick="buildAppFlow(document.getElementById('buildDesc').value.trim())">生成应用</button></div></div>`);
+ }
+ drawApps();
+};
+function drawApps(){
+ const g=$("#appGrid");if(!g)return;
+ g.innerHTML=state.apps.length?state.apps.map((a,i)=>`<div class="gcard" style="animation-delay:${i*45}ms">
+  <b>🧩 ${esc(a.name)}</b><p>${esc(a.prompt)}</p>
+  ${a.html?`<button class="use" onclick="previewApp(state.apps[${i}])">预览运行</button>`:
+    `<button class="use" onclick="fillInput('${esc(a.prompt).replace(/'/g,"")}')">打开运行</button>`}
+  <button class="use" style="background:#fff;color:var(--sub);border:1px solid var(--line);box-shadow:none;margin-left:7px" onclick="delApp(${i})">删除</button></div>`).join("")
+ :`<div class="empty"><div class="big">🧩</div><h3>还没有本地应用</h3><p>上面描述需求，DeepSeek 生成一个真能用的小工具。</p></div>`;
+}
+/* plans: generate reports */
+const _renderPlan=renderPlan;
+renderPlan=function(){
+ _renderPlan();
+ const el=$("#page-plan .wrap");
+ if(el&&!$("#planTask")){
+  const row=el.querySelector("div[style*='margin-top:18px']");
+  if(row)row.insertAdjacentHTML("beforeend",
+   '<input class="field" id="planTask" placeholder="任务" style="flex:2;min-width:240px">');
+ }
+ const list=$("#planList");
+ if(list)list.insertAdjacentHTML("afterend",`<div class="rowHead"><h4>生成报告</h4></div>
+  <div class="list" id="reportList">${state.reports.length?state.reports.slice(0,10).map((r,i)=>
+   `<div class="lrow"><span class="ic" style="background:#E9DEF9">📄</span>
+    <div><b>${esc(r.name)}</b><p>${esc(r.at||"")} · ${esc((r.text||"").slice(0,60))}…</p></div>
+    <button class="tbtn" style="margin-left:auto" onclick="viewReport(${i})">查看</button></div>`).join("")
+   :'<div class="empty" style="padding:34px"><h3>还没有报告</h3><p>计划到点或点「立即生成」，报告会出现在这里。</p></div>'}</div>`);
+ drawPlans();
+};
+function drawPlans(){
+ const box=$("#planList");if(!box)return;
+ box.innerHTML=state.plans.length?state.plans.map((p,i)=>`<div class="lrow" style="animation-delay:${i*45}ms">
+  <span class="ic" style="background:#E2F0E7">🗓️</span>
+  <div><b>${esc(p.name)}</b><p>每天 ${esc(p.time)} · ${esc(p.task||"桌面提醒")}</p></div>
+  <button class="tbtn" onclick="runPlan(${i})">立即生成</button>
+  <button class="tgl ${p.on!==false?"on":""}" onclick="togglePlan(${i},this)"></button>
+  <button class="tbtn" onclick="delPlan(${i})">删除</button></div>`).join("")
+ :`<div class="empty"><div class="big">🗓️</div><h3>还没有计划</h3><p>建一个「每日客户跟进」，到点 DeepSeek 生成清单并提醒你。</p></div>`;
+}
+async function addPlan(){
+ const name=$("#planName").value.trim(),time=$("#planTime").value;
+ const task=($("#planTask")||{}).value?$("#planTask").value.trim():"";
+ if(!name){toast("先填计划名");return;}
+ state.plans.unshift({name,time,task,on:true});
+ await persistPlans();renderPlan();toast("计划已建好，每天 "+time+" 生成并提醒");
+}
+async function runPlan(i){
+ const p=state.plans[i];if(!p)return;
+ toast("🗓️ 计划生成中："+p.name);
+ let text;
+ if(state.hasKey){
+  const r=await bridge("deepseekChat",{model:dsModelFor(),messages:[
+   {role:"system",content:sysBase("生成可直接执行的清单/报告，条理清楚。")},
+   {role:"user",content:(p.task||p.name)+"。结合本地记忆和空间笔记，给今天的跟进清单。\n空间笔记："+state.spaces.map(s=>s.name+"："+(s.notes||[]).join("；")).join("\n")}]});
+  text=r&&r.text?r.text:null;
+  if(!text){toast("生成失败："+((r&&r.error)||"未知"));return;}
+ }else{
+  text="（没填 DeepSeek Key，这是本地提醒）"+p.name+"："+(p.task||"到点处理")+"。填 Key 后到点自动生成清单。";
+ }
+ state.reports.unshift({name:p.name,at:new Date().toLocaleString("zh-CN"),text});
+ await bridge("saveFile",{name:"reports.json",content:JSON.stringify(state.reports.slice(0,50))});
+ toast("🗓️ 计划报告已生成："+p.name);
+ if(curPage==="plan")renderPlan();
+}
+function viewReport(i){
+ const r=state.reports[i];if(!r)return;
+ go("home");setTimeout(()=>{const d=addMsg("ai",r.text,"报告 · "+r.name);msgActions(d,r.text);},80);
+}
+/* plan timer override: generate on fire */
+setInterval(()=>{
+ const now=new Date(),hh=String(now.getHours()).padStart(2,"0")+":"+String(now.getMinutes()).padStart(2,"0");
+ state.plans.forEach((p,i)=>{if(p.on!==false&&p.time===hh&&p._fired!==hh){p._fired=hh;runPlan(i);}});
+},20000);
+/* connect: ds model + test + delete */
+const _renderConnect=renderConnect;
+renderConnect=async function(){
+ await _renderConnect();
+ const cards=$$("#page-connect .gcard");
+ const card=cards[0];
+ if(card&&!$("#dsModelSel")){
+  card.insertAdjacentHTML("beforeend",`<div style="display:flex;gap:9px;margin-top:13px;flex-wrap:wrap;align-items:center">
+   <select class="field" id="dsModelSel">
+    <option value="deepseek-flash" ${state.dsModel==="deepseek-flash"?"selected":""}>deepseek-flash（快/省）</option>
+    <option value="deepseek-v4-pro" ${state.dsModel==="deepseek-v4-pro"?"selected":""}>deepseek-v4-pro（强）</option>
+   </select>
+   <button class="btn ghost" onclick="testDs()">测试连接</button>
+   ${state.hasKey?'<button class="btn ghost" onclick="delKey()">删除 Key</button>':""}
+   <span id="dsTestOut" style="font-size:12.5px;color:var(--sub)"></span></div>
+   <p style="margin-top:9px">模型以 DeepSeek 实际 API 为准：deepseek-flash / deepseek-v4-pro。首页模型胶囊选 DeepSeek 两档时对应切换，其他外部模型等权限窗口。</p>`);
+  $("#dsModelSel").addEventListener("change",async e=>{
+   state.dsModel=e.target.value;
+   await bridge("saveDsModel",{model:state.dsModel});
+   toast("DeepSeek 模型："+state.dsModel);
+  });
+ }
+};
+/* native gateway / account isolation status card */
+const _renderConnectNative=renderConnect;
+renderConnect=async function(){
+ await _renderConnectNative();
+ const wrap=$("#page-connect .wrap");if(!wrap)return;
+ let ns=null;try{ns=await bridge("nativeStatus");}catch(_){}
+ const auth=(ns&&ns.auth)||{}, st=(ns&&ns.status)||{}, providers=(ns&&ns.providers)||st.providers||st.Providers||[];
+ const rows=providers.map(p=>{const pn=p.name||p.Name||"",ps=p.state||p.State||"",pd=p.detail||p.Detail||"";const c=ps==="pending_official"?"#BF8F00":(ps==="blocked_EXTERNAL_BLOCKED"?"#C00000":"#2E7D52");return `<div style="display:flex;gap:8px;align-items:flex-start;margin-top:6px"><b style="min-width:72px">${esc(pn)}</b><span style="color:${c};font-weight:600">${esc(ps)}</span><span style="color:#666;font-size:12.5px">${esc(pd)}</span></div>`;}).join("");
+ const authText="登录状态："+esc(auth.loginStateLabel||auth.loginState||"阻塞待官方")+"（"+esc(auth.loginState||"blocked_pending_official")+"）"+(auth.authenticated?(" · "+esc(auth.userId||"")):"；当前使用 legacy 历史单用户目录，不声称已完成原生登录");
+ const html=`<div class="gcard" id="nativeGatewayCard" style="margin-top:18px"><b>原生外部接口网关 · 账号隔离</b>
+ <span style="font-size:11.5px;padding:2px 8px;border-radius:99px;background:#FFF2CC;color:#BF8F00">待官方接口</span>
+ <p>${authText}。按 userId 分目录：profile/localStorage、会话、同步结果、试验记录、审计（已有结构）；原生企业通讯/微信/SSO 设备码登录接口未提供，标记为阻塞，不用共享 Key、不借号。</p>
+ ${ns&&ns.error?('<p style="color:#C00000;font-size:12.5px">状态查询失败：'+esc(ns.error)+'</p>'):""}
+ ${rows}
+ <p style="color:#666;font-size:12.5px">外部模型/专家不再走离屏 Desktop Agent WebView2；Desktop Agent 网页扫码入口已停用；原生企业通讯/微信/SSO 设备码登录接口待官方提供。</p>
+ <button class="btn ghost" onclick="nativeLoginStart('imConnector')">原生扫码登录（待官方）</button></div>`;
+ const old=wrap.querySelector("#nativeGatewayCard");if(old)old.outerHTML=html;else wrap.insertAdjacentHTML("afterbegin",html);
+};
+async function testDs(){
+ const out=$("#dsTestOut");
+ if(!state.hasKey){out.textContent="还没填 Key，先保存 Key 再测";return;}
+ out.textContent="测试中…";
+ const r=await bridge("deepseekChat",{model:dsModelFor(),messages:[{role:"user",content:"只回复两个字：在的"}]});
+ out.textContent=r&&r.text?("✅ 连接正常（"+dsModelFor()+"）："+r.text.slice(0,30)):("❌ "+((r&&r.error)||"失败"));
+}
+async function delKey(){
+ await bridge("deleteDeepSeekKey");state.hasKey=false;toast("Key 已删除");renderConnect();
+}
+function pickModel(m){
+ state.model=m;closePops();
+ if(m==="Deepseek-V4.1-Flash"){state.dsModel="deepseek-flash";state.fast=true;toast("模型：DeepSeek Flash（极速开，真实调用）");}
+ else if(m==="DeepSeek-v4-Pro"){state.dsModel="deepseek-v4-pro";state.fast=false;toast("模型：DeepSeek V4 Pro（极速关，深度回答）");}
+ else if(m==="千问9B本地"){toast("模型：千问9B本地（免费，跑你显卡，慢；空闲10分钟自动卸载不占显存）");bridge("saveUiModel",{model:m});syncFastUI();return;}
+ else if(m.startsWith("External·")){toast("模型："+m.replace("External·","")+"（官方接口待开通；不会打开 Desktop Agent 网页）");bridge("saveUiModel",{model:m});syncFastUI();return;}
+ else{openDetail(m,"待开通","外部模型等权限窗口开通。","需要：外部开通权限窗口。开通后在这份列表里点选直接切换；现在先用 DeepSeek "+state.dsModel+" 真实调用。","知道了","closeDetail()");return;}
+ bridge("saveDsModel",{model:state.dsModel});bridge("saveFast",{fast:state.fast});bridge("saveUiModel",{model:m});syncFastUI();
+}
+/* sessions: click load + new */
+function renderSessions(){
+ const box=$("#sessList");if(!box)return;
+ box.innerHTML='<div class="sess" onclick="newChat()"><span>＋ 新会话</span></div>'+(state.sessions.length?state.sessions.slice(0,30).map(s=>
+  `<div class="sess ${s.id===state.curSess?"on":""}" onclick="openSession('${s.id}')"><span>${esc(s.title)}</span><time>${esc((s.at||"").slice(5,10))}</time></div>`).join("")
+ :`<div class="sessEmpty">还没有会话。</div>`);
+}
+function openSession(id){
+ state.curSess=id;go("home");renderSessions();
+}
+function newChat(){
+ state.curSess=null;clearActive();exitChat();
+ go("home");
+ const chat=$("#chat"); if(chat)chat.innerHTML="";
+ const ta=$("#input"); if(ta){ta.value="";ta.style.height="auto";ta.focus();}
+ const pg=$("#page-home"); if(pg)pg.scrollTop=0;
+ renderSessions();toast("新会话");
+}
+/* capsule removed: orb only */
+function buildCapsule(){
+ const qp=$("#quickPanel");
+ qp.innerHTML=`<h4>小MO 快捷面板</h4>
+  <div class="qgrid">
+   <button onclick="toggleQuick();go('home');fillInput('客户问这套房还在吗、多少钱，帮我起草回复')">✍️ 起草回复<small>首句 + 追问</small></button>
+   <button onclick="toggleQuick();openSkillPicker()">⚡ 召唤技能<small>${realSkills().length} 个可用技能</small></button>
+   <button onclick="toggleQuick();go('connect')">🔌 连接状态<small>真检测本机</small></button>
+   <button onclick="toggleQuick();go('plan')">🗓️ 今日计划<small>${state.plans.length} 个本地计划</small></button>
+  </div>`;
+}
+/* TTS */
+async function ttsMsg(btn){
+ const msg=btn.closest(".msg");
+ const text=(msg.dataset.text||"").slice(0,300);
+ if(!text){toast("没有可配音文字");return;}
+ btn.textContent="配音生成中…（本机千问音色，稍等）";btn.disabled=true;
+ const r=await bridge("tts",{text});
+ btn.textContent="🔊 用户音色配音";btn.disabled=false;
+ if(r&&r.audioB64){
+  const audio=document.createElement("audio");
+  audio.controls=true;audio.src="data:audio/wav;base64,"+r.audioB64;
+  msg.appendChild(audio);audio.play().catch(()=>{});
+  toast("配音好了，用户原声音色");
+ }else toast("配音失败："+((r&&r.error)||"未知"));
+}
+
+/* ---------- detail pages / notify / theme / voice ---------- */
+function openDetail(title,badge,body,need,btnLabel,btnAction){
+ const ok=/已接通|本机可用|已装好|可用/.test(badge);
+ $("#detailCard").innerHTML=`<h3>${esc(title)}<span class="badge${ok?" ok":""}">${esc(badge)}</span></h3>
+  <p>${esc(body)}</p>${need?`<p><b style="color:var(--ink)">开通条件：</b>${esc(need)}</p>`:""}
+  <div class="row">${btnLabel?`<button class="btn" onclick="${btnAction||"closeDetail()"}">${esc(btnLabel)}</button>`:""}
+  <button class="btn ghost" onclick="closeDetail()">关闭</button></div>`;
+ $("#detailMask").classList.add("open");
+}
+function closeDetail(){$("#detailMask").classList.remove("open");}
+function skillDetail(name){
+ const m=SKILL_META[name]||{},av=skillAvail(name);
+ const need=/EXTERNAL_BLOCKED|房产平台官方/.test(av)?"外部开通合规数据访问渠道（接口现在返回 EXTERNAL_BLOCKED）。桥接已就位，开通后这个技能的「召唤执行」直接点亮，点进去就能查真实房源客源，不用改代码。"
+  :/企业通讯CLI/.test(av)?"把企业通讯 CLI 桥接进桌面端并授权。接通后「召唤执行」点亮，直接在对话框里执行。"
+  :/TalkReel/.test(av)?"接入 TalkReel 生成服务。接通后「召唤执行」点亮，直接生成。"
+  :"外部开通 Desktop Agent 权限窗口并授权。开通后「召唤执行」点亮，直接在对话框里用。";
+ openDetail(name,av||"可用",(m.desc||"本地技能原文")+(m.cat?"（"+m.cat+"）":""),need,
+  av?"先用可用技能":"召唤执行",av?"closeDetail();go('skills')":"closeDetail();useSkill('"+name.replace(/'/g,"\\'")+"')");
+}
+function connDetail(i){
+ const c=CONNECTORS[i];if(!c)return;
+ const self=/可自接/.test(c[3]);
+ openDetail(c[0],c[2],c[1]+"。"+c[3],
+  self?"这是可自接项：按上面说明准备自己的凭证，填入后状态变已接通，入口直接能用。"
+       :"需要外部开通权限窗口并授权。开通后状态变已接通，这里会出现打开入口，点进去直接用，不用改代码。",
+  c[0].includes("企业通讯")?"去填机器人凭证":"知道了",
+  c[0].includes("企业通讯")?"closeDetail();go('connect')":"closeDetail()");
+}
+function openNotify(){
+ const n=state.imConnector.inbox.length;
+ openDetail("通知",n?n+" 条机器人消息":"暂无新通知",
+  n?"企业通讯机器人收到 "+n+" 条消息，草稿已生成（未自动发送），去连接页复制发送。":"企业通讯机器人暂无消息。计划到点会在这里提醒，机器人收到消息也会在这里出现。",
+  "","去连接页","closeDetail();go('connect')");
+}
+function toggleTheme(){
+ const dark=document.body.classList.toggle("dark");
+ bridge("saveTheme",{theme:dark?"dark":"warm"});
+ const t=$("#themeName");if(t)t.textContent=dark?"深色":"温暖";
+ toast(dark?"主题：深色":"主题：温暖（与网页端一致）");
+}
+let voiceOn=false,voiceBase="";
+window.__voiceEvent=function(ev){
+ const btn=$("#voiceBtn"),lab=$("#voiceLabel"),ta=$("#input");
+ if(!ev)return;
+ if(ev.type==="listening"){voiceOn=true;if(btn)btn.classList.add("listening");if(lab)lab.textContent="正在听…点结束";}
+ if(ev.type==="partial"&&ta){ta.value=voiceBase+(voiceBase&&ev.text?" ":"")+ev.text;}
+ if(ev.type==="final"&&ta&&ev.text){ta.value=voiceBase+(voiceBase?" ":"")+ev.text;voiceBase=ta.value;}
+ if(ev.type==="stopped"||ev.type==="error"){
+   voiceOn=false;if(btn)btn.classList.remove("listening");if(lab)lab.textContent="语音输入";
+   if(ev.type==="error")toast("语音输入："+(ev.error||"没听清，再试一次"));
+   else if(ta&&ta.value.trim()){ta.focus();toast("语音已转文字，检查一下再发送");}
+ }
+};
+async function toggleVoice(){
+ const ta=$("#input");
+ if(voiceOn){await bridge("voiceStop");return;}
+ voiceBase=ta?ta.value.trim():"";
+ const r=await bridge("voiceStart");
+ if(r&&r.error){toast("语音输入启动失败："+r.error);return;}
+ if(ta)ta.focus();
+}
+
+/* ===== Hermes 风格底层：长期记忆 / 自我进化 / 自我审美 / 自改界面 =====
+   说明：Hermes 风格架构自研实现，不是 Hermes 原代码（公司 Hermes 已停用）。 */
+const AESTHETIC_SEED=[
+ "界面与网页端原版一模一样：功能、UI、字体、配色不自由发挥",
+ "温暖配色：米白底、白色卡片、橙色主色，圆角12-16、柔和阴影、毛玻璃",
+ "信息密度要大：一屏装下输入框、工具、好能力、场景、常用技能，间距字号紧凑",
+ "动画顺滑：分段入场、悬停上浮、横滑惯性吸附、轮播自动左滑悬停暂停",
+ "聊天在一个专注对话框里连续滚动，输入框固定底部，首页模块对话时收起",
+ "首页输入框要饱满：加高加宽、文字区两行高、工具行常驻框内底部",
+ "场景气泡是紧凑小板块横排一直往左滑，不是大长条大卡片",
+ "好能力专家卡片自动轮播左滑，悬停暂停、可拖、点使用召唤",
+ "删掉自证式说明小字（真生成/左右拖一拖），界面只留原版文案",
+ "找小MO与右下角悬浮球合并成一个入口，不重复",
+ "所有可点击处必须真实点进去；待开通点进去有真实详情，权限给了能直接启用",
+ "语音按钮图标要清晰一眼看懂；极速开关必须真实有效",
+ "只留真实可用技能，假的去掉或老实标未接通待开通，不充数",
+ "Computer Use 是技能，放技能页召唤派活，不占连接页大卡片",
+ "新建会话必须开全新对话，不能跳回老会话"];
+state.brain={memories:[],reflections:[],aesthetic:AESTHETIC_SEED.slice(),skillStats:{},suggestions:[],uiEdits:[]};
+let _brainLoaded=false,_pendingUiCss="",_pendingUiNote="";
+async function saveBrain(){try{await bridge("saveFile",{name:"brain.json",content:JSON.stringify(state.brain)});}catch(_){}}
+function brainMem(cat,text,src){
+ text=String(text||"").trim().slice(0,300); if(!text)return null;
+ if(state.brain.memories.some(m=>m.text===text))return null;
+ const m={id:"m"+Date.now()+Math.floor(Math.random()*999),cat:cat||"事实",text,src:src||"对话提取",at:new Date().toISOString(),hits:0};
+ state.brain.memories.unshift(m); state.brain.memories=state.brain.memories.slice(0,300); saveBrain(); return m;
+}
+function recallMemories(q){
+ const words=String(q||"").split(/[\s，。！？、；：,.!?;:\/]+/).filter(w=>w.length>=2);
+ const scored=state.brain.memories.map(m=>{
+   let s=0; words.forEach(w=>{if(m.text.includes(w))s+=2;});
+   if(/记住|偏好|喜欢|以后|不要|必须/.test(m.text))s+=1;
+   return {m,s};}).filter(x=>x.s>0).sort((a,b)=>b.s-a.s).slice(0,6);
+ scored.forEach(x=>x.m.hits=(x.m.hits||0)+1);
+ return scored.map(x=>"["+x.m.cat+"] "+x.m.text);
+}
+const _sysBase=sysBase;
+sysBase=function(extra){
+ let out=_sysBase(extra);
+ const rec=recallMemories(extra||"");
+ const pref=state.brain.memories.filter(m=>m.cat==="偏好").slice(0,5).map(m=>"[偏好] "+m.text);
+ const all=[...new Set([...pref,...rec])];
+ if(all.length)out+="\n底层长期记忆（召回）：\n"+all.join("\n");
+ if(/界面|UI|样式|好看|审美|改版|设计/i.test(extra||""))
+   out+="\n审美偏好库（生成/修改界面必须逐条自检）：\n"+state.brain.aesthetic.map((a,i)=>(i+1)+". "+a).join("\n");
+ return out;
+};
+async function brainReflect(userText,aiText,tag){
+ /* 任务后反思 + 记忆提取：DeepSeek 结构化提取，失败则本地规则兜底 */
+ const skill=state.skill||state.tool||state.expert||tag||"对话";
+ state.brain.skillStats[skill]=(state.brain.skillStats[skill]||0)+1;
+ let done=false;
+ if(state.hasKey&&userText.length>4){
+  try{
+   const r=await bridge("deepseekChat",{model:"deepseek-flash",messages:[
+    {role:"system",content:"你是桌面Agent的底层记忆与反思模块。只输出JSON，不要解释。格式：{\"memories\":[{\"cat\":\"事实|偏好|教训\",\"text\":\"值得长期记住的一句话\"}],\"reflection\":{\"good\":\"这次做对什么\",\"bad\":\"做错或不足什么\",\"improve\":\"下次怎么改进\"}}。memories最多3条，只记用户的事实、偏好、教训，不记客户隐私电话价格，不记一次性闲聊；没有值得记的给空数组。"},
+    {role:"user",content:"任务："+userText.slice(0,800)+"\n结果摘要："+String(aiText||"").slice(0,800)}]});
+   const t=(r&&r.text)||""; const mm=t.match(/\{[\s\S]*\}/);
+   if(mm){const j=JSON.parse(mm[0]);
+    (j.memories||[]).forEach(m=>brainMem(m.cat,m.text,"自动提取"));
+    if(j.reflection)state.brain.reflections.unshift({at:new Date().toISOString(),task:userText.slice(0,80),skill,good:j.reflection.good||"",bad:j.reflection.bad||"",improve:j.reflection.improve||""});
+    done=true;}
+  }catch(_){}
+ }
+ if(!done){
+  const m=userText.match(/记住[:：]?\s*(.+)/); if(m)brainMem("偏好",m[1],"用户明说");
+  state.brain.reflections.unshift({at:new Date().toISOString(),task:userText.slice(0,80),skill,good:"任务已完成并给出结果",bad:"未做模型反思（无Key或提取失败）",improve:"下次带上长期记忆与审美库自检再回答"});
+ }
+ state.brain.reflections=state.brain.reflections.slice(0,100);
+ await saveBrain();
+}
+const _askAI=askAI;
+askAI=async function(opts){
+ const text=await _askAI(opts);
+ if(opts&&opts.session!==false&&opts.showUser!==false){
+   brainReflect(String(opts.user||""),text,opts.tag).catch(()=>{});
+ }
+ return text;
+};
+async function genSuggestions(){
+ toast("正在按反思和审美库生成改进建议…");
+ let items=[];
+ if(state.hasKey){
+  const r=await bridge("deepseekChat",{model:"deepseek-flash",messages:[
+   {role:"system",content:"你是桌面Agent自我进化模块。只输出JSON数组，不要解释。格式：[{\"title\":\"改进标题\",\"detail\":\"具体怎么做\",\"kind\":\"ui|memory|skill\"}]，给3条，依据反思记录和审美库，UI类必须是能用一小段CSS实现的界面细节。"},
+   {role:"user",content:"反思："+JSON.stringify(state.brain.reflections.slice(0,8))+"\n审美库："+state.brain.aesthetic.join("；")+"\n技能统计："+JSON.stringify(state.brain.skillStats)}]});
+  const mm=((r&&r.text)||"").match(/\[[\s\S]*\]/);
+  if(mm){try{items=JSON.parse(mm[0]);}catch(_){}}
+ }
+ if(!items.length)items=[
+  {title:"场景小板块悬停上浮",detail:"悬停时小板块上浮3px加柔和阴影，动画更顺滑",kind:"ui"},
+  {title:"常用技能按使用频次排序",detail:"用得多的技能排前面，减少查找",kind:"skill"},
+  {title:"对话前先召回偏好记忆",detail:"回答前带上用户偏好，少犯重复错误",kind:"memory"}];
+ state.brain.suggestions=items.map((s,i)=>({id:"sg"+Date.now()+i,title:s.title,detail:s.detail,kind:s.kind||"memory",status:"待用户确认"}));
+ await saveBrain(); renderBrain();
+}
+async function applySuggestion(id){
+ const s=state.brain.suggestions.find(x=>x.id===id); if(!s)return;
+ if(s.kind==="ui"){await proposeUiEdit(s.title+"："+s.detail); s.status="已生成UI方案待应用";}
+ else{brainMem("教训","改进已确认："+s.title+"——"+s.detail,"自我进化"); s.status="已应用";}
+ await saveBrain(); renderBrain();
+}
+async function proposeUiEdit(want){
+ /* 它自己提方案：DeepSeek 按审美库生成一小段CSS；无Key用预设 */
+ _pendingUiNote=want||"场景小板块悬停上浮，动画顺滑";
+ _pendingUiCss=".sceneBlock{transition:transform .25s ease,box-shadow .25s ease}.sceneBlock:hover{transform:translateY(-3px);box-shadow:0 10px 24px rgba(224,139,74,.18)}";
+ if(state.hasKey){
+  try{
+   const r=await bridge("deepseekChat",{model:"deepseek-flash",messages:[
+    {role:"system",content:"你是桌面Agent的自我审美模块。只输出一小段CSS，不要解释不要代码块。只能改视觉细节（阴影/圆角/间距/悬停/过渡），选择器用现有类名：.sceneBlock .abilityCard .card .chip #composer .msg。必须符合审美库。"},
+    {role:"user",content:"想改："+_pendingUiNote+"\n审美库："+state.brain.aesthetic.join("；")}]});
+   const css=((r&&r.text)||"").replace(/```css|```/g,"").trim();
+   if(css&&css.includes("{")&&css.length<1200&&!/@import|url\(|expression/i.test(css))_pendingUiCss=css;
+  }catch(_){}
+ }
+ renderBrain(); toast("UI方案已生成，看进化页确认应用");
+}
+async function applyUiEdit(){
+ if(!_pendingUiCss){toast("先生成方案");return;}
+ const r=await bridge("uiSelfEdit",{css:_pendingUiCss,note:_pendingUiNote});
+ if(r&&r.ok){
+  state.brain.uiEdits.unshift({at:new Date().toISOString(),note:_pendingUiNote,css:_pendingUiCss,backup:r.backup,status:"已应用待用户确认"});
+  await saveBrain(); toast("已备份并应用，刷新看效果；不满意在进化页回滚");
+  setTimeout(()=>location.reload(),900);
+ }else toast("应用失败已自动回滚："+((r&&r.error)||""));
+}
+async function rollbackUi(backup){
+ const r=await bridge("uiRollback",{backup});
+ if(r&&r.ok){const e=state.brain.uiEdits.find(x=>x.backup===backup); if(e)e.status="已回滚"; await saveBrain();
+  toast("已回滚到改前版本"); setTimeout(()=>location.reload(),900);}
+ else toast("回滚失败："+((r&&r.error)||""));
+}
+async function keepUi(backup){
+ const e=state.brain.uiEdits.find(x=>x.backup===backup); if(e)e.status="用户已保留";
+ brainMem("偏好","界面改动用户确认保留："+(e?e.note:backup),"自我审美");
+ await saveBrain(); renderBrain(); toast("已保留，记进审美偏好");
+}
+async function uiShot(){
+ const r=await bridge("pcScreenshot",{});
+ const img=$("#uiShotImg");
+ if(r&&r.imageB64&&img){img.src="data:image/jpeg;base64,"+r.imageB64;img.style.display="block";toast("截图自检已生成");}
+ else toast("截图失败："+((r&&r.error)||""));
+}
+function delMemory(id){state.brain.memories=state.brain.memories.filter(m=>m.id!==id);saveBrain();renderBrain();}
+function editMemory(id){const m=state.brain.memories.find(x=>x.id===id);if(!m)return;
+ const t=prompt("编辑这条记忆",m.text); if(t&&t.trim()){m.text=t.trim().slice(0,300);saveBrain();renderBrain();}}
+function addMemoryManual(){const cat=$("#memCat").value,text=$("#memText").value.trim();
+ if(!text){toast("先填记忆内容");return;} brainMem(cat,text,"手动添加"); renderBrain(); toast("已存入底层记忆");}
+function renderBrain(){
+ const el=$("#page-brain"); if(!el)return;
+ const cats=["事实","偏好","教训"];
+ const stats=Object.entries(state.brain.skillStats).sort((a,b)=>b[1]-a[1]);
+ el.innerHTML=`<div class="wrap wide"><div class="phead"><h2>进化 · 底层记忆</h2>
+ <p>Hermes 真底座（NousResearch 开源 Hermes Agent，程序 D 盘、数据 E 盘）：对话跑在 Hermes 上，长期记忆、技能自生成、自我进化走 Hermes 本体；这里查看/编辑底层记忆与反思，审美库自检，自己改界面先备份、用户确认保留或回滚。</p></div>
+ <div class="rowHead"><h4>底层记忆（${state.brain.memories.length} 条）</h4></div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+  <select id="memCat" class="field" style="width:110px">${cats.map(c=>`<option>${c}</option>`).join("")}</select>
+  <input class="field" id="memText" placeholder="手动记一条，比如：用户喜欢界面密度大" style="flex:1;min-width:240px">
+  <button class="btn" onclick="addMemoryManual()">存入记忆</button></div>
+ ${cats.map(c=>{const list=state.brain.memories.filter(m=>m.cat===c);
+   return `<div class="rowHead"><h4>${c}（${list.length}）</h4></div>`+(list.length?list.slice(0,20).map(m=>
+   `<div class="card" style="margin:8px 0"><p style="min-height:0">${esc(m.text)}</p>
+    <div class="meta"><span>${esc(m.src)} · 召回 ${m.hits||0} 次</span>
+    <span><button class="use" onclick="editMemory('${m.id}')">编辑</button>
+    <button class="use" onclick="delMemory('${m.id}')">删除</button></span></div></div>`).join("")
+   :`<p style="color:#999">暂无，对话里说「记住：…」或正常干活会自动提取。</p>`);}).join("")}
+ <div class="rowHead"><h4>自我进化 · 反思记录（${state.brain.reflections.length}）</h4>
+ <button class="more" onclick="genSuggestions()">生成改进建议 →</button></div>
+ ${state.brain.reflections.slice(0,8).map(r=>`<div class="card" style="margin:8px 0">
+   <b>${esc(r.skill||"任务")}</b><p style="min-height:0">${esc(r.task)}</p>
+   <p style="min-height:0">做对：${esc(r.good)}<br>不足：${esc(r.bad)}<br>改进：${esc(r.improve)}</p></div>`).join("")||'<p style="color:#999">还没有反思，干一次活自动生成。</p>'}
+ <div class="rowHead"><h4>改进建议（用户确认后应用）</h4></div>
+ ${state.brain.suggestions.map(s=>`<div class="card" style="margin:8px 0"><b>${esc(s.title)}</b>
+   <p style="min-height:0">${esc(s.detail)} · ${esc(s.status)}</p>
+   ${s.status==="待用户确认"?`<button class="btn" onclick="applySuggestion('${s.id}')">确认应用</button>`:""}</div>`).join("")||'<p style="color:#999">点上面「生成改进建议」。</p>'}
+ <div class="rowHead"><h4>技能使用统计</h4></div>
+ <p>${stats.length?stats.map(([k,v])=>esc(k)+" ×"+v).join("　"):"暂无"}</p>
+ <div class="rowHead"><h4>自我审美库（${state.brain.aesthetic.length} 条）</h4></div>
+ ${state.brain.aesthetic.map((a,i)=>`<div class="card" style="margin:6px 0"><p style="min-height:0">${i+1}. ${esc(a)}</p></div>`).join("")}
+ <div class="rowHead"><h4>自己改界面</h4></div>
+ <div style="display:flex;gap:8px;flex-wrap:wrap;margin:10px 0">
+  <input class="field" id="uiWant" placeholder="想改什么，比如：卡片阴影再柔和一点" style="flex:1;min-width:240px">
+  <button class="btn" onclick="proposeUiEdit(document.querySelector('#uiWant').value)">生成方案</button>
+  <button class="btn ghost" onclick="uiShot()">截图自检</button></div>
+ ${_pendingUiCss?`<div class="card"><b>方案：${esc(_pendingUiNote)}</b>
+   <pre style="white-space:pre-wrap;font-size:12px">${esc(_pendingUiCss)}</pre>
+   <button class="btn" onclick="applyUiEdit()">备份并应用</button></div>`:""}
+ <img id="uiShotImg" style="display:none;max-width:100%;border-radius:12px;margin-top:10px">
+ ${state.brain.uiEdits.map(e=>`<div class="card" style="margin:8px 0"><b>${esc(e.note)}</b>
+   <p style="min-height:0">${esc(e.status)} · 备份 ${esc(e.backup)}</p>
+   <button class="btn ghost" onclick="keepUi('${esc(e.backup)}')">保留</button>
+   <button class="btn ghost" onclick="rollbackUi('${esc(e.backup)}')">回滚</button></div>`).join("")}
+ </div>`;
+}
+
+/* ---------- render router / init ---------- */
+function renderPage(page){
+ ({home:renderHome,discover:renderDiscover,apps:renderApps,experts:renderExperts,skills:renderSkills,
+   space:renderSpace,data:renderData,connect:renderConnect,plan:renderPlan,brain:renderBrain}[page]||renderHome)();
+}
+function parseArr(t){try{const v=JSON.parse(t);return Array.isArray(v)?v:[];}catch(e){return[];}}
+(async function init(){
+ buildNav(); buildCapsule(); renderSessions(); renderHome();
+ const d=await bridge("loadData");
+ if(d&&!d.error){
+   state.memory=parseArr(d.memory); state.spaces=parseArr(d.spaces);
+   state.plans=parseArr(d.plans); state.apps=parseArr(d.apps);
+   state.sessions=parseArr(d.sessions); state.reports=parseArr(d.reports);
+   try{const br=JSON.parse(d.brain||"{}");if(br&&br.memories){state.brain=Object.assign(state.brain,br);AESTHETIC_SEED.forEach(a=>{if(!state.brain.aesthetic.includes(a))state.brain.aesthetic.push(a);});}}catch(_){}
+   _brainLoaded=true;
+   try{const imp=JSON.parse(d.skills||"{}");SCRIPTS=imp.scripts||[];SKILLS=(imp.skills||[]).map(x=>x.name);SKILL_META={};(imp.skills||[]).forEach(x=>SKILL_META[x.name]=x);}catch(_){}
+   if(!SKILLS.includes(PC_SKILL))SKILLS.unshift(PC_SKILL);
+   SKILL_META[PC_SKILL]={name:PC_SKILL,cat:"本机执行",desc:"操纵电脑：截图理解界面，自己动鼠标键盘完成任务。触发词：操纵电脑 / 打开应用 / 帮我点。召唤后在对话框里派活。",prompt:"Computer Use 本机执行技能"};
+   state.hasKey=!!d.hasDeepSeekKey; state.dsModel=d.dsModel||"deepseek-flash";
+   state.fast=(d.fast!==undefined&&d.fast!==null)?!!d.fast:(state.dsModel==="deepseek-flash");
+   state.model=state.fast?"Deepseek-V4.1-Flash":"DeepSeek-v4-Pro";
+   if(d.uiModel)state.model=(d.uiModel==="Desktop Agent外部模型"?"External·Deepseek-V4.1-Flash":d.uiModel);
+   try{state.kbStatus=JSON.parse(d.kbStatus||"null");}catch(_){state.kbStatus=null;}
+   if(d.theme==="dark")document.body.classList.add("dark");
+   state.imConnector.state=d.imConnectorState||"未接通"; state.imConnector.detail=d.imConnectorDetail||""; state.imConnector.hasCreds=!!d.hasImConnectorCreds;
+   try{state.imConnector.inbox=JSON.parse(d.imConnectorInbox||"[]");}catch(_){state.imConnector.inbox=[];}
+   renderSessions();
+   renderMemory(); buildCapsule(); if(curPage==="home")renderHome(); syncFastUI();
+ }
+})();
+</script><style>
+/* optimize 20261215: aesthetic self-check fixes */
+.btn,.use,.chip,.tbtn,.switch,.more{display:inline-flex;align-items:center;justify-content:center;text-align:center;line-height:1.25;gap:5px}
+#composer{padding:14px 16px 10px}
+#composer textarea{min-height:58px;font-size:15px;line-height:1.55}
+.dragrow,.sceneTrack,.abilityTrack{scroll-snap-type:x proximity;scrollbar-width:none}
+.dragrow>* ,.sceneBlock,.abilityCard{scroll-snap-align:start;flex:none}
+.abilityMarquee{mask-image:linear-gradient(90deg,transparent,#000 28px,#000 calc(100% - 28px),transparent)}
+.toolcard{border:1px solid rgba(237,164,118,.55);background:#F6F6F3;color:#323232;border-radius:14px;padding:11px 14px;margin:8px 0;font-size:13.5px;line-height:1.6}
+.toolcard b{color:#E08B4A}
+.toolcard .src{color:#8a7a6a;font-size:12.5px;word-break:break-all}
+.toolcard button{margin:8px 8px 0 0}
+.expertTag{font-size:11.5px;padding:2px 8px;border-radius:99px;background:#FBE3D3;color:#E08B4A}
+.expertTag.local{background:#F3E9E2;color:#B26A3B}
+</style>
+<script>
+/* ===== optimize 20261215: company-model tool calling + experts + speed ===== */
+function cleanCompanyText(t){
+ t=String(t||"").replace(/\r/g,"");
+ t=t.replace(/Desktop Agent-OPT-[0-9-]+/g,"").split(/部分内容由\s*AI\s*生成|内容由\s*AI\s*生成|AI\s*生成，仅供参考/)[0];
+ return t.split("\n").map(x=>x.trim()).filter(x=>{
+   if(/^\d{1,2}:\d{2}(:\d{2})?$/.test(x))return false;
+   if(/^用时\s*\d+\s*秒$/.test(x))return false;
+   if(/^已运行\s*\d+\s*秒$/.test(x))return false;
+   if(/^(复制|重新生成|点赞|点踩|分享|收藏|朗读|停止生成)$/.test(x))return false;
+   return true;
+ }).join("\n").replace(/^\d{1,2}:\d{2}\s*用时\s*\d+\s*秒\s*/,"").replace(/\n{3,}/g,"\n\n").trim();
+}
+function toolCard(title,detail){
+ const d=addMsg("ai","","工具调用");
+ const body=d.querySelector(".mbody");
+ body.innerHTML='<div class="toolcard"><b>🔧 '+esc(title)+'</b><div class="tdetail">'+esc(detail||"")+'</div></div>';
+ scrollChatBottom();
+ return {el:d,set:(t,src)=>{const c=body.querySelector(".toolcard");if(c)c.innerHTML='<b>🔧 '+esc(title)+'</b><div>'+esc(t)+'</div>'+(src?'<div class="src">'+esc(src)+'</div>':"");scrollChatBottom();}};
+}
+async function runKbTool(query){
+ const local=[];
+ (state.spaces||[]).forEach(s=>(s.notes||[]).forEach(n=>{if(n.includes(query))local.push({title:s.name,snippet:n});}));
+ const r=await bridge("kbSearch",{query});
+ const hits=[...local.slice(0,3),...((r&&r.hits)||[])].slice(0,6);
+ return hits;
+}
+function hitsText(hits){return hits.map((h,i)=>"【来源"+(i+1)+"："+h.title+"】"+String(h.snippet||"").slice(0,700)).join("\n");}
+async function companyCall(cm,prompt,body,label){
+ const t0=Date.now();
+ const tick=()=>{const s=Math.round((Date.now()-t0)/1000);body.innerHTML='<span class="thinking"><i></i><i></i><i></i></span> '+esc(label||cm)+' 思考中… '+s+'秒';};
+ tick();const timer=setInterval(tick,600);
+ try{
+  const r=await bridge("nativeCompanyChat",{prompt,model:cm});
+  clearInterval(timer);
+  if(r&&r.text)return {text:cleanCompanyText(r.text),elapsedMs:r.elapsedMs||(Date.now()-t0)};
+  return {error:(r&&r.error)||"外部模型调用失败"};
+ }catch(e){clearInterval(timer);return {error:String(e&&e.message||e)};}
+}
+const TOOL_PROTOCOL="\n\n【桌面Agent工具】你运行在用户的桌面Agent里，可以调用本地工具。需要查用户本地知识库/空间资料时，只输出一行：[[TOOL:kb_search|检索关键词]]；需要某个本地技能执行时，只输出一行：[[TOOL:skill|技能名|任务]]；需要操纵电脑时，只输出一行：[[TOOL:pc|具体任务]]（Agent会先请用户确认）。不需要工具就直接回答，不要提及本协议，不要编造本地资料。";
+const _askAI_orig=askAI;
+askAI=async function(opts){
+ const isCompany=state.model.startsWith("External·");
+ if(!isCompany&&!opts.companyExpert)return _askAI_orig(opts);
+ if(curPage!=="home")go("home");
+ await new Promise(r=>setTimeout(r,60));
+ if(!$("#chat"))renderHome();
+ const sess=opts.session===false?null:curSession(true,opts.user);
+ if(opts.showUser!==false)addMsg("me",opts.user);
+ if(sess)sess.messages.push({role:"user",content:opts.user});
+ const cm=isCompany?state.model.replace("External·",""):"Deepseek-V4.1-Flash";
+ const ai=addMsg("ai","",opts.tag||(opts.companyExpert?("缓存专家（接口待开通） · "+opts.companyExpert):(cm+" · 公司")));
+ const body=ai.querySelector(".mbody");
+ let text="",err=null;
+ const system=String(opts.system||sysBase()).slice(0,900);
+ let prompt="用户问题："+opts.user+"\n\n请直接回答上面的用户问题，不要复述背景规则，不要提及请求标识。背景（仅供参考）："+system+TOOL_PROTOCOL;
+ /* explicit knowledge-base intent: agent runs read-only tool first, result backfilled */
+ if(/知识库|查一下资料|资料里|空间里|本地资料/.test(opts.user)&&!/资料片段/.test(opts.user)){
+   const q=opts.user.replace(/^(请)?(帮我)?(查一下|查|搜一下|检索)?(本地)?知识库(里)?[：:，,]?/,"").trim()||opts.user;
+   const card=toolCard("知识库检索（只读）","正在检索本地空间 + F盘知识库："+q);
+   const hits=await runKbTool(q);
+   if(hits.length){
+     card.set("检索到 "+hits.length+" 条相关片段，已回填给"+(opts.companyExpert||cm)+"依据来源回答。","来源："+hits.map(h=>h.title).join("；"));
+     prompt=system+"\n\n用户问题："+opts.user+"\n\n【工具结果：知识库检索片段】\n"+hitsText(hits)+"\n\n只依据上面片段回答，标注来源编号；片段没有的明确说没有，不编造。";
+   }else{
+     card.set("本地空间和F盘知识库都没检索到相关片段，已如实回填。");
+     prompt="用户问题："+opts.user+"\n\n【工具结果】本地知识库未检索到相关片段。请明确说明没查到，不要编造本地资料；可以给通用建议并标注是通用建议。";
+   }
+ }
+ for(let round=0;round<3;round++){
+   let r;
+   if(opts.companyExpert){
+     const t0=Date.now();const tick=()=>{body.innerHTML='<span class="thinking"><i></i><i></i><i></i></span> '+esc(opts.companyExpert)+' 思考中… '+Math.round((Date.now()-t0)/1000)+'秒';};
+     tick();const timer=setInterval(tick,600);
+     const rr=await bridge("nativeExpertChat",{expert:opts.companyExpert,prompt});
+     clearInterval(timer);
+     r=(rr&&rr.text)?{text:cleanCompanyText(rr.text),elapsedMs:rr.elapsedMs}:{error:(rr&&rr.error)||"公司专家调用失败"};
+   }else{
+     r=await companyCall(cm,prompt,body);
+   }
+   if(r.error){err=r.error;break;}
+   text=r.text;
+   const m=text.match(/\[\[TOOL:(kb_search|skill|pc)\|([^\]]+)\]\]/);
+   if(!m)break;
+   const kind=m[1],arg=m[2].trim();
+   if(kind==="kb_search"){
+     const card=toolCard("知识库检索（模型触发 · 只读）","模型请求检索："+arg);
+     const hits=await runKbTool(arg);
+     card.set(hits.length?("检索到 "+hits.length+" 条片段，已回填给模型。"):"未检索到相关片段，已如实回填。",hits.length?("来源："+hits.map(h=>h.title).join("；")):"");
+     prompt="用户原问题："+opts.user+"\n\n【工具结果：知识库检索片段】\n"+(hits.length?hitsText(hits):"（无相关片段）")+"\n\n依据片段回答并标注来源编号；没有就说没有，不编造。不要再输出工具标记。";
+     continue;
+   }
+   if(kind==="skill"){
+     const parts=arg.split("|");const name=(parts[0]||"").trim();const task=(parts.slice(1).join("|")||opts.user).trim();
+     const av=(typeof skillAvail==="function")?skillAvail(name):"";
+     const card=toolCard("技能执行（模型触发）","技能："+name+" · 任务："+task);
+     if(av){card.set("该技能当前状态："+av+"。已回填给模型如实说明，不假装执行。");
+       prompt="用户原问题："+opts.user+"\n\n【工具结果】技能「"+name+"」当前"+av+"，无法执行。请如实说明，并给可行的替代做法。不要再输出工具标记。";}
+     else{const meta=(typeof SKILL_META!=="undefined"&&SKILL_META[name])||{};
+       card.set("技能可用，已按技能流程回填给模型执行。");
+       prompt="按本地技能「"+name+"」流程执行任务："+task+"\n\n技能流程：\n"+String(meta.prompt||(typeof SKILL_PROMPTS!=="undefined"&&SKILL_PROMPTS[name])||"给可直接用的结果，结构清楚，不编数据。").slice(0,6000)+"\n\n直接给结果，不要再输出工具标记。";}
+     continue;
+   }
+   if(kind==="pc"){
+     const card=toolCard("操纵电脑（模型触发 · 需确认）","模型请求："+arg);
+     const ok=await new Promise(res=>{
+       const c=card.el.querySelector(".toolcard");
+       const b1=document.createElement("button");b1.className="btn";b1.textContent="确认执行";
+       const b2=document.createElement("button");b2.className="btn ghost";b2.textContent="取消";
+       b1.onclick=()=>res(true);b2.onclick=()=>res(false);
+       c.appendChild(b1);c.appendChild(b2);scrollChatBottom();
+     });
+     if(!ok){card.set("用户已取消，未操纵电脑。");text="已取消操纵电脑："+arg+"。需要时再派活，我先确认再动手。";break;}
+     card.set("用户已确认，操纵中…截图→理解→动作循环");
+     const rr=await bridge("pcTask",{task:arg});
+     const resText=((rr&&rr.result)||((rr&&rr.error)||"失败"))+"\n"+((rr&&rr.log)||"");
+     card.set("操纵完成，结果已回填。",String(resText).slice(0,300));
+     prompt="用户原问题："+opts.user+"\n\n【工具结果：操纵电脑】\n"+String(resText).slice(0,2500)+"\n\n用一两句话向用户汇报结果，不要再输出工具标记。";
+     continue;
+   }
+   break;
+ }
+ if(!text){
+   if(opts.fallback)text=opts.fallback()+"\n\n（"+err+"，这是本地规则结果）";
+   else text="⚠️ "+(err||"调用失败")+"。不编假结果，请重试或换个模型。";
+ }
+ body.textContent=text;
+ msgActions(ai,text);
+ if(sess){sess.messages.push({role:"assistant",content:text});sess.at=new Date().toISOString();
+   if(sess.title==="新会话")sess.title=opts.user.slice(0,24);persistSessions();renderSessions();}
+ scrollChatBottom();
+ return text;
+};
+/* model pick: strip prefix in label, persist, prewarm company session */
+const _pickModel_orig=pickModel;
+pickModel=function(m){
+ state.model=m;const el=$("#modelName");if(el)el.textContent=m.replace("External·","");
+ closePops();bridge("saveUiModel",{model:m});
+ if(m.startsWith("External·")){toast("模型已切换："+m.replace("External·","")+"（官方接口待开通；不预热离屏网页）");}
+ else toast("模型已切换："+m);
+};
+/* fast toggle stays real in company mode too */
+const _toggleFast_orig=toggleFast;
+toggleFast=function(el){
+ if(state.model.startsWith("External·")){
+   state.fast=!state.fast;
+   state.model=state.fast?"External·Deepseek-V4.1-Flash":"External·DeepSeek-v4-Pro";
+   const mn=$("#modelName");if(mn)mn.textContent=state.model.replace("External·","");
+   syncFastUI();bridge("saveFast",{fast:state.fast});bridge("saveUiModel",{model:state.model});
+   toast(state.fast?"⚡ 极速开：公司 Deepseek-V4.1-Flash 快速短答":"极速关：公司 DeepSeek-v4-Pro 深度回答");
+   return;
+ }
+ return _toggleFast_orig(el);
+};
+/* expert / skill summon with prefill */
+const _useExpert_orig=useExpert;
+useExpert=function(name){
+ state.companyExpert=null;_useExpert_orig(name);
+ const ta=$("#input");const ex=EXPERTS.find(e=>e[0]===name);
+ if(ta&&!ta.value.trim()){ta.value="【"+name+"】"+(ex?("围绕「"+ex[1]+"」，帮我："):"帮我：");ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);}
+ drawBanner();
+};
+const _useSkill_orig=useSkill;
+useSkill=function(name){
+ const av=skillAvail(name);if(av){skillDetail(name);return;}
+ state.companyExpert=null;_useSkill_orig(name);
+ const ta=$("#input");
+ if(ta&&name!==PC_SKILL&&!ta.value.trim()){ta.value="【技能·"+name+"】帮我：";ta.focus();ta.setSelectionRange(ta.value.length,ta.value.length);}
+};
+/* company experts — native gateway only, no offscreen web */
+state.companyExpert=null;
+let companyExperts=[];
+try{companyExperts=JSON.parse(localStorage.getItem("portalCompanyExperts")||"[]");}catch(_){companyExperts=[];}
+function ensureCompanyExpertFields(){
+ companyExperts=(companyExperts||[]).filter(e=>e&&e.name).map(e=>({
+  name:e.name,desc:e.desc||"",expertId:e.expertId||null,
+  identityStatus:e.expertId?"confirmed":"pending",
+  source:e.source||"legacy_local_cache"
+ }));
+ /* No fallback expert insertion: cache is shown as-is; empty cache stays empty. */
+}
+ensureCompanyExpertFields();
+/* Old name-keyed test results are archived, never shown as pass. */
+let expertTests=[];
+try{
+ const legacy=localStorage.getItem("portalExpertTests");
+ if(legacy){localStorage.setItem("portalExpertTests.legacy",legacy);localStorage.removeItem("portalExpertTests");}
+ const v=JSON.parse(localStorage.getItem("portalExpertTestsV2")||"[]");
+ if(Array.isArray(v)){
+  expertTests=v.filter(r=>r&&r.recordVersion&&r.verdict);
+  try{localStorage.setItem("portalExpertTestsV2",JSON.stringify(expertTests));}catch(_){}
+ }
+}catch(_){expertTests=[];}
+function saveExpertTests(){try{localStorage.setItem("portalExpertTestsV2",JSON.stringify(expertTests));}catch(_){}}
+function isRealPass(r){return r&&r.verdict==="PASS"&&r.expertId&&r.actualReply&&r.webJumped===false;}
+function expertTestSummary(){
+ const passed=expertTests.filter(isRealPass).length;
+ const blocked=expertTests.filter(r=>String(r.verdict||"").indexOf("BLOCKED")===0).length;
+ const failed=expertTests.filter(r=>String(r.verdict||"").indexOf("FAIL")===0).length;
+ return {count:expertTests.length,passed:passed,blocked:blocked,failed:failed};
+}
+function useCompanyExpert(name){
+ state.companyExpert=name;state.expert=null;state.skill=null;state.tool=null;go("home");drawBanner();
+ const ta=$("#input");
+ if(ta){ta.placeholder="和"+name+"对话（原生专家接口待开通）";if(!ta.value.trim())ta.value="【"+name+"】";ta.focus();const c=$("#composer");if(c)c.classList.add("open");ta.setSelectionRange(ta.value.length,ta.value.length);}
+ toast("已选择缓存专家："+name+"。原生专家接口未接通，不会通过离屏网页冒充回复。");
+}
+const _drawBanner_orig=drawBanner;
+drawBanner=function(){
+ const b=$("#activeBanner");if(!b)return;
+ if(state.companyExpert){b.className="banner show";b.innerHTML="🏢 公司专家（接口待开通）："+esc(state.companyExpert)+'<button onclick="state.companyExpert=null;drawBanner()">退出</button>';return;}
+ return _drawBanner_orig();
+};
+let expertQuery="";
+let expertTesting=false;
+async function refreshCompanyExperts(){
+ if(expertTesting){toast("正在批量试验，等这一轮跑完");return;}
+ toast("正在检查原生专家接口…不会抓取 Desktop Agent 网页");
+ const r=await bridge("nativeExpertsList",{});
+ if(r&&r.ok!==false&&r.experts&&r.experts.length){
+  companyExperts=r.experts.map(e=>({name:e.name||e.displayName,desc:e.description||e.desc||"",
+   expertId:e.expertId||null,identityStatus:e.identityStatus||(e.expertId?"confirmed":"pending"),
+   source:e.source||"native_gateway"}));
+  try{localStorage.setItem("portalCompanyExperts",JSON.stringify(companyExperts));}catch(_){}
+  toast("原生专家接口返回 "+companyExperts.length+" 位（必须按 expertId 对账）");
+ }else{
+  toast("原生专家接口未接通："+((r&&(r.error||r.message))||"待官方开通")+"；未覆盖现有名单 "+companyExperts.length+" 位，未使用离屏网页");
+ }
+ renderExperts();
+}
+async function testOneCompanyExpert(name){
+ const e=companyExperts.find(x=>x.name===name)||{name:name,expertId:null,identityStatus:"pending"};
+ const r=await bridge("nativeTestExpert",{expertId:e.expertId||"",expertName:name,prefill:"【"+name+"】"});
+ if(r&&r.record){
+  expertTests.push(r.record);saveExpertTests();
+  toast("已记录："+r.record.verdict+"（"+((r.record.failureCode)||"真实通过=0")+"）");
+  renderExperts();return r.record;
+ }
+ const rec={recordVersion:"1.0",recordId:"local-"+Date.now(),expertId:e.expertId||null,expertName:name,
+  identityStatus:e.expertId?"confirmed":"pending",source:"ui_guard",summonPrefill:"【"+name+"】",actualReply:null,
+  webJumped:null,verdict:e.expertId?"BLOCKED_PENDING_OFFICIAL":"BLOCKED_NO_ID",failureCode:e.expertId?"BLOCKED_PENDING_OFFICIAL":"BLOCKED_NO_ID",
+  reason:String((r&&r.error)||"原生试验接口无响应"),evidenceLevel:"NOT_RUN"};
+ expertTests.push(rec);saveExpertTests();renderExperts();
+ toast("未执行真实试验："+rec.reason);return rec;
+}
+async function testAllCompanyExperts(){
+ if(expertTesting){toast("正在批量试验，等这一轮跑完");return;}
+ if(!companyExperts.length){toast("当前没有专家缓存");return;}
+ expertTesting=true;
+ const total=companyExperts.length;
+ let passed=0,blocked=0,failed=0;
+ toast("开始逐位记录公司专家（原生接口未接通时只记 BLOCKED，不判通过）");
+ renderExperts();
+ const CHUNK=18;
+ for(let s=0;s<total;s+=CHUNK){
+  const chunk=companyExperts.slice(s,s+CHUNK).map(e=>({name:e.name,expertId:e.expertId||"",prefill:"【"+e.name+"】",identityStatus:e.identityStatus||"pending"}));
+  const bar=document.querySelector("#expertTestBar");if(bar)bar.textContent="记录中 "+Math.min(s+CHUNK,total)+"/"+total+" · 真实通过 "+passed+" · 阻塞 "+blocked+" · 失败 "+failed;
+  const r=await bridge("nativeTestExpertsBatch",{experts:chunk});
+  if(r&&r.results){
+   for(const rec of r.results){if(rec&&rec.recordVersion){expertTests.push(rec);if(isRealPass(rec))passed++;else if(String(rec.verdict||"").indexOf("BLOCKED")===0)blocked++;else if(String(rec.verdict||"").indexOf("FAIL")===0)failed++;}}
+  }
+  saveExpertTests();renderExperts();
+ }
+ expertTesting=false;renderExperts();
+ toast("本轮记录 "+expertTests.length+" 条；真实通过="+passed+"，阻塞="+blocked+"，失败="+failed+"。接口未接通时通过必须为 0。");
+}
+renderExperts=function(){
+ const q=(expertQuery||"").trim();
+ const list=companyExperts.filter(e=>!q||e.name.includes(q)||(e.desc||"").includes(q));
+ const summary=expertTestSummary();
+ $("#page-experts").innerHTML=`<div class="wrap wide"><div class="phead"><h2>专家</h2>
+ <p>公司专家：原生 Desktop Agent 接口未接通。这里只显示本地缓存（可能包含历史数据），不通过离屏网页驱动；没有 expertId 的专家记 pending，不按名称合并，不把“回复非空”当通过。</p></div>
+ <div class="rowHead"><h4>公司专家团 · 本地缓存（共 ${companyExperts.length} 位）</h4>
+ <span><button class="more" onclick="refreshCompanyExperts()">同步专家（官方接口）</button>
+ <button class="more" onclick="testAllCompanyExperts()">逐位试验并记录</button></span></div>
+ <div id="expertTestBar" class="toolcard" style="margin:10px 0">原生接口未接通时只产生 BLOCKED/失败记录；当前记录 ${summary.count} 条：真实通过 ${summary.passed} · 阻塞 ${summary.blocked} · 失败 ${summary.failed}。通过必须有 expertId、召唤预填原文、实际回复、明确未弹网页，且评分>=80（长度封顶20+业务关键词30+交付物例子30，且关键词命中>=2、有交付物、长度>=80字）；无ID=BLOCKED_NO_ID，EXTERNAL_BLOCKED=BLOCKED_EXTERNAL_BLOCKED，通用回复=FAIL_GENERIC（优先于分数），关键词堆砌=FAIL_KEYWORD_STUFFING，答非所问=FAIL_IRRELEVANT。</div>
+ <input id="expertSearch" placeholder="搜索本地缓存的专家名称或介绍" value="${esc(q)}" oninput="expertQuery=this.value;renderExperts();const i=document.querySelector('#expertSearch');i.focus();i.setSelectionRange(i.value.length,i.value.length);"
+   style="width:100%;box-sizing:border-box;padding:11px 14px;border:1px solid #E5E4DE;border-radius:12px;background:#fff;color:#323232;margin:4px 0 14px">
+ <div class="grid">${list.map((e,i)=>`<div class="gcard" style="animation-delay:${Math.min(i,24)*30}ms">
+   <b>🏢 ${esc(e.name)}</b> <span class="expertTag">${e.identityStatus==="pending"?"身份待核验":"已绑ID"}</span>
+   <p>${esc(e.desc||"本地缓存条目；原生接口未接通")}</p>
+   <button class="use" onclick="useCompanyExpert('${esc(e.name).replace(/'/g,"\\'")}')">召唤（待接口）</button>
+   <button class="use" onclick="testOneCompanyExpert('${esc(e.name).replace(/'/g,"\\'")}').then(()=>renderExperts())">试验一位</button></div>`).join("")}</div>
+ ${list.length?"":'<div class="empty"><h3>没有匹配的专家</h3><p>换个关键词；原生接口没有接通前不会从 Desktop Agent 网页抓取。</p></div>'}
+ <div class="rowHead" style="margin-top:26px"><h4>本地专家 · 桌面端角色</h4></div>
+ <div class="grid">${EXPERTS.map((e,i)=>`<div class="gcard" style="animation-delay:${i*45}ms">
+  <b>🧑‍💼 ${e[0]}</b> <span class="expertTag local">本地专家</span><p>${e[1]}</p>
+  <button class="use" onclick="useExpert('${e[0]}')">召唤对话</button></div>`).join("")}</div></div>`;
+};
+/* sendDraft: company expert route + pc confirm gate */
+const _sendDraft_orig=sendDraft;
+let _pcConfirmed=false;
+sendDraft=async function(){
+ const ta=$("#input");const q=ta?ta.value.trim():"";
+ if(state.companyExpert&&q){
+   // P0冻结：公司专家原生接口未接通，不拿 DeepSeek/本地模型冒充公司专家回复。
+   toast("公司专家「"+state.companyExpert+"」原生接口待官方开通（BLOCKED_PENDING_OFFICIAL）；未发送、未冒充回复，输入已保留");
+   return;
+ }
+ const pcIntent=q&&(state.skill===PC_SKILL||/操纵电脑|computer use|打开应用|帮我点|打开记事本|打开计算器|打开画图/i.test(q));
+ if(pcIntent&&!_pcConfirmed){
+   const card=toolCard("操纵电脑（需确认）","将执行："+q+"。确认后才动手，发送类动作同样先确认。");
+   const ok=await new Promise(res=>{
+     const c=card.el.querySelector(".toolcard");
+     const b1=document.createElement("button");b1.className="btn";b1.textContent="确认执行";
+     const b2=document.createElement("button");b2.className="btn ghost";b2.textContent="取消";
+     b1.onclick=()=>res(true);b2.onclick=()=>res(false);c.appendChild(b1);c.appendChild(b2);scrollChatBottom();
+   });
+   if(!ok){card.set("用户已取消，未操纵电脑。输入保留，可改后再发。");return;}
+   card.set("用户已确认，开始操纵…");
+   _pcConfirmed=true;
+   try{await _sendDraft_orig();}finally{_pcConfirmed=false;}
+   return;
+ }
+ return _sendDraft_orig();
+};
+/* prewarm company session on load if company model selected */
+/* prewarm removed: company model uses native gateway only */
+</script>
+<script>
+/* ===== company assets sync: native-only status, legacy cache labelled ===== */
+let portalSync={};
+try{portalSync=JSON.parse(localStorage.getItem("portalSync")||"{}");}catch(_){portalSync={};}
+function syncBar(page,key){
+ const s=portalSync[key];
+ const meta=s?("历史缓存 "+esc(s.at||"")+"（非官方接口，可能过期/非全量）"):"Desktop Agent 原生接口未接通，尚未同步";
+ return `<div class="toolcard" style="margin:14px 0"><b>🔄 公司${page}同步（待官方接口）</b><div>${meta}。当前不会通过离屏网页抓取。</div>
+ <button class="btn" onclick="syncCompanyPage('${page}','${key}')">同步${page}（待接口）</button></div>`;
+}
+function syncItemsHtml(key,action){
+ const s=portalSync[key];if(!s||!s.items||!s.items.length){
+   if(s&&s.lines&&s.lines.length)return `<div class="grid">${s.lines.slice(0,24).map(t=>`<div class="gcard"><b>${esc(t)}</b><p>历史缓存（非接口）</p></div>`).join("")}</div>`;
+   return "";
+ }
+ return `<div class="grid">${s.items.map(e=>`<div class="gcard"><b>${esc(e.name)}</b><p>${esc(e.desc||"")}</p>
+ ${action?`<button class="use" onclick="${action}('${esc(e.name).replace(/'/g,"\\'")}')">${key==="experts"?"召唤对话":"使用"}</button>`:""}</div>`).join("")}</div>`;
+}
+async function syncCompanyPage(page,key){
+ if(key==="experts"){await refreshCompanyExperts();return;}
+ const r=await bridge("nativeSyncPage",{page});
+ toast("公司"+page+"同步："+((r&&(r.error||r.message))||"Desktop Agent 原生接口待官方开通")+"；未覆盖本地缓存");
+ if(key==="skills")renderSkills();else if(key==="space")renderSpace();else if(key==="data")renderData();
+}
+function useCompanySkill(name){
+ go("home");const ta=$("#input");
+ if(ta){ta.value="【历史技能·"+name+"】";ta.focus();const c=$("#composer");if(c)c.classList.add("open");ta.setSelectionRange(ta.value.length,ta.value.length);}
+ toast("已填入历史技能名："+name+"。外部模型/技能原生接口未接通，不会假装执行。");
+}
+/* experts page with sync bar */
+const _renderExpertsSync=renderExperts;
+renderExperts=function(){
+ _renderExpertsSync();
+ const wrap=$("#page-experts .wrap");if(!wrap)return;
+ const head=wrap.querySelector(".phead");
+ if(head)head.insertAdjacentHTML("afterend",syncBar("专家","experts"));
+};
+/* skills / space / data wrappers */
+const _renderSkillsOrig=renderSkills;
+renderSkills=function(){
+ _renderSkillsOrig();
+ const wrap=$("#page-skills .wrap");if(!wrap)return;
+ const head=wrap.querySelector(".phead");
+ if(head)head.insertAdjacentHTML("afterend",syncBar("技能","skills")+(portalSync.skills?('<div class="rowHead"><h4>公司技能 · 历史缓存（非接口）</h4></div>'+syncItemsHtml("skills","useCompanySkill")):""));
+};
+const _renderSpaceOrig2=renderSpace;
+renderSpace=function(){
+ _renderSpaceOrig2();
+ const wrap=$("#page-space .wrap");if(!wrap)return;
+ const head=wrap.querySelector(".phead");
+ if(head)head.insertAdjacentHTML("afterend",syncBar("空间","space")+(portalSync.space?('<div class="rowHead"><h4>公司空间 · 历史缓存（非接口）</h4></div>'+syncItemsHtml("space",null)):""));
+};
+const _renderDataOrig=renderData;
+renderData=function(){
+ _renderDataOrig();
+ const wrap=$("#page-data .wrap")||$("#page-data");if(!wrap)return;
+ const head=wrap.querySelector(".phead");
+ const html=syncBar("数据","data")+(portalSync.data?('<div class="rowHead"><h4>外部数据 · 历史缓存（非接口）</h4></div>'+syncItemsHtml("data",null)):"");
+ if(head)head.insertAdjacentHTML("afterend",html);else wrap.insertAdjacentHTML("afterbegin",html);
+};
+</script>
+</body></html>
