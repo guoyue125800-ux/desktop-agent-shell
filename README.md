@@ -64,3 +64,22 @@ Copy `config.example.json` to `config.json` and fill in your own values:
 
 MIT. See `LICENSE`. Third-party dependencies keep their own licenses
 (WebView2 SDK: Microsoft; Hermes Agent if used: MIT, Nous Research).
+
+## Screenshots
+
+No screenshots yet. The UI is a single page (`ui/index.html`) served by the
+native host; build and run it locally to see the interface. Contributions of
+real screenshots are welcome — please make sure they contain no personal
+data, endpoints, or keys.
+
+## Roadmap
+
+- [ ] Add real screenshots and a short usage walkthrough
+- [ ] Document the JS <-> native bridge message format
+- [ ] More connector examples (draft-only, user-confirmed sending)
+- [ ] Packaging notes for distributing a built executable
+
+## Contributing
+
+Issues and pull requests are welcome; see [CONTRIBUTING.md](CONTRIBUTING.md).
+Release history is tracked in [CHANGELOG.md](CHANGELOG.md).
